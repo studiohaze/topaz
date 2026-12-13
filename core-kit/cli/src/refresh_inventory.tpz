@@ -173,7 +173,7 @@ export function prepareInventories(root: string, cli: PreparedCli) -> Result<Arr
 
   let dynamicTrees = [
     "core-kit/cli/src", "core-kit/cli/std", "core-kit/cli/templates",
-    "core-kit/native", "core-kit/fixtures", "core-kit/distribution", "examples/core-kit",
+    "core-kit/native", "core-kit/distribution", "examples/core-kit",
   ]
   let mut updatedPayload: Array<string> = []
   for path in payloadPaths {

@@ -80,7 +80,6 @@ managed trees.
 - core-kit/cli/std
 - core-kit/cli/templates
 - core-kit/native
-- core-kit/fixtures
 - core-kit/distribution
 - examples/core-kit
 
