@@ -1,5 +1,5 @@
 {
-  "compilerSourceSetId": "sha256:4e7ee5fd9ddd3f4f0da7fcacbce5a59ce5786667180b12164d79cfff7ddd3afb",
+  "compilerSourceSetId": "topaz-5.21.3",
   "licenseAuthorizations": [
     {
       "date": "2026-10-26",
@@ -56,7 +56,7 @@
         "compiler/core-kit-native/Cargo.toml",
         "core-kit/native"
       ],
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     {
       "name": "topaz_diag",
@@ -168,7 +168,7 @@
   ],
   "pendingReview": [
     "LICENSE-COMPONENTS.txt refers to GENERATED-OUTPUT-NOTICE.txt for generated application output. That file is absent from this checkout. No replacement terms are invented here.",
-    "Platform runtime files and their notices, tested support scope and independent complete release reproduction remain platform-specific release review work."
+    "Platform runtime files, their notices and the supported operating-system range require review for each release target."
   ],
   "platformRuntimeScope": "Each release recipe classifies observed imported libraries as system dependencies or checked-in runtime mappings. A successful header or dependency comparison is not native execution or a minimum operating-system support measurement.",
   "reconstructionOnlyPackages": [

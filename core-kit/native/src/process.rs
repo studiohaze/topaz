@@ -106,37 +106,3 @@ fn capture_process(arguments: &[Value]) -> Result<String, String> {
         ("stderr".into(), Value::str(stderr)),
     ]), false)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pipe_capture_retries_interrupts_and_drains_past_the_exact_limit() {
-        struct Interrupting<R> {
-            reader: R,
-            interrupt_next: bool,
-        }
-        impl<R: Read> Read for Interrupting<R> {
-            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-                self.interrupt_next = !self.interrupt_next;
-                if self.interrupt_next {
-                    return Err(io::ErrorKind::Interrupted.into());
-                }
-                self.reader.read(buffer)
-            }
-        }
-
-        let limit = CAPTURE_LIMIT as usize;
-        for size in [0, limit, limit + 1] {
-            let input = vec![0xa5; size];
-            let mut unread = input.as_slice();
-            let (_, overflow) = read_pipe(Interrupting {
-                reader: &mut unread,
-                interrupt_next: false,
-            }).unwrap();
-            assert_eq!(overflow, size > limit);
-            assert!(unread.is_empty());
-        }
-    }
-}

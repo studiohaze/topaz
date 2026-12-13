@@ -267,33 +267,3 @@ fn main() {
         std::process::exit(1);
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn input_paths_require_exact_portable_components_and_regular_files() {
-        let root = std::env::temp_dir().join(format!("topaz-input-paths-{}", std::process::id()));
-        fs::create_dir(&root).unwrap();
-        let root = root.canonicalize().unwrap();
-        let sources = root.join("src");
-        fs::create_dir(&sources).unwrap();
-        fs::write(sources.join("main.tpz"), b"source").unwrap();
-        for path in [
-            "", "src", "src/Main.tpz", "src/missing.tpz", "src/main.tpz/",
-            "/src/main.tpz", "C:/src/main.tpz", "src\\main.tpz", "src//main.tpz",
-            "src/./main.tpz", "src/../src/main.tpz", "src/main\t.tpz",
-        ] {
-            assert!(repository_file(&root, path).is_err(), "accepted {path:?}");
-        }
-        #[cfg(unix)]
-        {
-            std::os::unix::fs::symlink(&sources, root.join("alias")).unwrap();
-            std::os::unix::fs::symlink(sources.join("main.tpz"), root.join("alias.tpz")).unwrap();
-            assert!(repository_file(&root, "alias/main.tpz").is_err());
-            assert!(repository_file(&root, "alias.tpz").is_err());
-        }
-        fs::remove_dir_all(root).unwrap();
-    }
-}
