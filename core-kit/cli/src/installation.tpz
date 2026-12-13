@@ -138,7 +138,8 @@ function installLocked(root: string, base: string, entries: Array<ArchiveEntry>,
 export function checkInstalled(root: string, native: Native) -> Result<int, string> {
   let download = selected(root, native)?
   let base = cacheDirectory(root, download.target, false, native)?
-  let directory = installedVersion(base, download, native)?.okOr("the pinned Core Kit is not installed; run install-core-kit or install-core-kit.cmd")?
+  let installed = installedVersion(base, download, native)?
+  let directory = installed.okOr("the pinned Core Kit is not installed; run install-core-kit or install-core-kit.cmd")?
   unchanged(root, download, native)?
   io.writeLine("The pinned Core Kit is installed at {directory}")
   Ok(0)

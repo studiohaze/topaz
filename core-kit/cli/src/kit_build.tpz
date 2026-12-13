@@ -31,7 +31,8 @@ export function withOutputLock(output: string, native: Native, action: () -> Res
 }
 
 function prepareOutput(output: string) -> Result<(), string> {
-  let entries = files.list(output)?.filter((entry) => entry.name != ".kit-build-lock")
+  let listed = files.list(output)?
+  let entries = listed.filter((entry) => entry.name != ".kit-build-lock")
   if entries.length == 0 { return Ok(()) }
   let mut managed = false
   for entry in entries {
