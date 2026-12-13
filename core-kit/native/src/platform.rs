@@ -242,10 +242,8 @@ fn rename_directory_new(source: &Path, destination: &Path) -> Result<String, Str
         Err(error) => return Err(format!("cannot inspect rename destination: {error}")),
     }
     let text = repository_root_text(&destination)?;
-    // The Topaz caller holds the target's exclusive installation lock. Moving
-    // a completed sibling is one filesystem rename, not a copy into an active
-    // installation. The existence check is not a defence against an unrelated
-    // process replacing directory entries outside that cooperative lock.
+    // Installers only publish completed (nonempty) sibling directories. Even
+    // if one appears after our existence check, rename cannot replace it.
     fs::rename(&source, &destination)
         .map_err(|error| format!("cannot rename completed directory: {error}"))?;
     Ok(text)

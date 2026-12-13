@@ -35,14 +35,21 @@ function unchanged(root: string, download: Download, native: Native) -> Result<(
 function cacheDirectory(root: string, target: string, create: bool, native: Native) -> Result<string, string> {
   let mut current = root
   for name in ["out", "core-kit-installed", target] {
+    let path = "{current}/{name}"
     let entryKind = kind(current, name)?
     if entryKind == "missing" {
       if !create { return Err("the pinned Core Kit is not installed; run install-core-kit or install-core-kit.cmd") }
-      current = native("mkdir-new", ["{current}/{name}"])?
+      current = match native("mkdir-new", [path]) {
+        case Ok(directory) => directory
+        case Err(error) => {
+          if kind(current, name)? != "directory" { return Err(error) }
+          path
+        }
+      }
     } else if entryKind == "directory" {
-      current = "{current}/{name}"
+      current = path
     } else {
-      return Err("installation cache components must be real directories: {current}/{name}")
+      return Err("installation cache components must be real directories: {path}")
     }
   }
   Ok(current)
@@ -81,7 +88,14 @@ function newStage(base: string, native: Native) -> Result<string, string> {
   let mut sequence = 1
   while sequence <= 10000 {
     let name = "stage-{sequence}"
-    if !occupied.contains(name) { return native("mkdir-new", ["{base}/{name}"]) }
+    if !occupied.contains(name) {
+      match native("mkdir-new", ["{base}/{name}"]) {
+        case Ok(directory) => return Ok(directory)
+        case Err(error) => {
+          if kind(base, name)? == "missing" { return Err(error) }
+        }
+      }
+    }
     sequence += 1
   }
   Err("installation cache contains too many retained staging directories")
@@ -100,7 +114,7 @@ function installedVersion(base: string, download: Download, native: Native) -> R
   let name = installationName(download)
   let directory = "{base}/{name}"
   let entry = kind(base, name)?
-  if entry == "missing" { return Ok(None()) }
+  if entry == "missing" { return Ok(None) }
   if entry != "directory" { return Err("existing installation destination is not a real directory: {directory}") }
   match requireExecutable(directory, download.target, native) {
     case Ok(_) => Ok(Some(directory))
@@ -108,7 +122,7 @@ function installedVersion(base: string, download: Download, native: Native) -> R
   }
 }
 
-function installLocked(root: string, base: string, entries: Array<ArchiveEntry>, download: Download, native: Native) -> Result<int, string> {
+function installVersion(root: string, base: string, entries: Array<ArchiveEntry>, download: Download, native: Native) -> Result<int, string> {
   match installedVersion(base, download, native)? {
     case Some(directory) => {
       unchanged(root, download, native)?
@@ -122,13 +136,21 @@ function installLocked(root: string, base: string, entries: Array<ArchiveEntry>,
     case Ok(_) => ()
     case Err(error) => return Err("{error}\nIncomplete installation retained for inspection at {stage}")
   }
-  // Only the sibling rename publishes an installation. A partial stage is
-  // invisible to the launchers and leaves every previously installed release.
+  // Each installer owns its stage. A sibling rename publishes only a complete
+  // release directory, so an interrupted process cannot block a later install.
   unchanged(root, download, native)?
   let destination = "{base}/{installationName(download)}"
   match native("rename-directory-new", [stage, destination]) {
     case Ok(_) => ()
-    case Err(error) => return Err("{error}\nInstallation remains staged at {stage}")
+    case Err(error) => match installedVersion(base, download, native) {
+      case Ok(Some(directory)) => {
+        unchanged(root, download, native)?
+        io.writeLine("The pinned Core Kit is already installed at {directory}")
+        io.writeLine("This installation remains staged at {stage}")
+        return Ok(0)
+      }
+      case _ => return Err("{error}\nInstallation remains staged at {stage}")
+    }
   }
   io.writeLine("Installed the pinned Core Kit at {destination}")
   io.writeLine("Use this checkout's topaz or topaz.cmd launcher.")
@@ -150,14 +172,5 @@ export function install(root: string, archive: string, native: Native) -> Result
   let entries = readArchive(archive, download, native)?
   unchanged(root, download, native)?
   let base = cacheDirectory(root, download.target, true, native)?
-  let lock = native("mkdir-new", ["{base}/.install-lock"])?
-  let result = installLocked(root, base, entries, download, native)
-  let released = native("rmdir-empty", [lock])
-  match released {
-    case Ok(_) => result
-    case Err(error) => match result {
-      case Ok(_) => Err("installation completed but its lock could not be released: {error}\nLock retained at {lock}")
-      case Err(previous) => Err("{previous}\nInstallation lock could not be released: {error}\nLock retained at {lock}")
-    }
-  }
+  installVersion(root, base, entries, download, native)
 }
