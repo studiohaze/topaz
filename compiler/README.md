@@ -30,8 +30,8 @@ compiler/process callbacks. Command policy lives in Topaz.
 
 `seed/initial` is the complete input for **compiler self-regeneration**.
 `../core-kit/cli/initial` is the separate complete **CLI compilation** input.
-They must not be combined by appending another entry fact. Compiler
-self-regeneration is only requested by `bootstrap --verify-core`.
+Keep the entry facts in their respective inputs. Use the public seed with
+the compiler input when regenerating the compiler.
 
 No website `topaz_cli`, Rust reference compiler or private Lispex evaluator is
 a dependency of this workspace. The existing core source/generated Rust and

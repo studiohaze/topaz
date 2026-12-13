@@ -123,7 +123,6 @@ come from the recipe and recorded native validation.
 | `kit payload-pack` | Native approval, canonical archive bytes and generated download record |
 | `kit install --archive` | Pinned archive, assembled payload and current checkout input identity |
 | `kit install --check` | Selected installation, reconstructed canonical archive identity and current checkout inputs |
-| `bootstrap --verify-core` | Canonical compiler regeneration and generated-Rust comparison |
 | Independent payload reproduction | Complete native outputs and accompanying files under a recorded environment |
 
 PowerShell verification adds parsed relationships between the JSON inputs to

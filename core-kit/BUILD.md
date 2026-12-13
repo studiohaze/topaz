@@ -243,27 +243,6 @@ encoding conversion. Keep `verify-core.data` in the format written by
 Repository attributes disable automatic Git newline conversion so the recorded
 source bytes survive checkout.
 
-## Optional canonical core regeneration
-
-```sh
-./bootstrap --verify-core
-```
-
-```powershell
-.\bootstrap.cmd --verify-core
-```
-
-This performs the ordinary bootstrap, builds the public seed, invokes its
-bootstrap exchange on `compiler/seed/initial` and compares the regenerated
-compiler Rust with the checked-in canonical file. It is separate from ordinary
-use, native program builds and CLI development.
-
-The owner has reported a successful Windows core comparison for the canonical
-inputs recorded in [VALIDATION.md](VALIDATION.md). Changes to the CLI, native
-adapter or packaging around unchanged compiler inputs do not require repeating
-that expensive comparison. A matching core is still only one part of a
-complete native payload reproduction.
-
 ## Optional prebuilt installation
 
 Use `./install-core-kit` or `.\install-core-kit.cmd` for the archive selected

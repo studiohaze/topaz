@@ -3,22 +3,17 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
 function Show-Usage {
-    Write-Output 'usage: bootstrap.cmd [--out DIRECTORY | DIRECTORY] [--verify-core]'
+    Write-Output 'usage: bootstrap.cmd [--out DIRECTORY | DIRECTORY]'
     Write-Output 'Requires already-installed Rust/Cargo 1.96.0 and the native linker.'
-    Write-Output '--verify-core additionally performs expensive canonical core regeneration.'
 }
 
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $out = Join-Path $root 'out\core-kit-bootstrap'
 $outSet = $false
-$verifyCore = $false
 for ($i = 0; $i -lt $args.Count; $i++) {
     $argument = [string]$args[$i]
     if ($argument -eq '--help' -or $argument -eq '-h') { Show-Usage; exit 0 }
-    if ($argument -eq '--verify-core') {
-        if ($verifyCore) { Show-Usage; exit 2 }
-        $verifyCore = $true
-    } elseif ($argument -eq '--out') {
+    if ($argument -eq '--out') {
         if ($outSet -or ($i + 1) -ge $args.Count) { Show-Usage; exit 2 }
         $i++
         $out = [string]$args[$i]
@@ -68,11 +63,6 @@ try {
 Push-Location -LiteralPath $compiler
     $pushed = $true
 
-    if ($verifyCore) {
-        Write-Output 'Bootstrap mode: product build plus optional canonical core regeneration.'
-    } else {
-        Write-Output 'Bootstrap mode: product build. Canonical core regeneration is disabled.'
-    }
     Write-Output '[1/3] Building the public core and CLI generator (offline). The first build can take a while.'
     & $cargo build -p topaz-core-kit-native --bin topaz-core-kit-generate-cli --release --frozen --target $hostTarget --target-dir $target
     if ($LASTEXITCODE -ne 0) { throw "CLI generator build failed (exit $LASTEXITCODE)." }
@@ -87,18 +77,6 @@ Push-Location -LiteralPath $compiler
     $product = Join-Path $out "topaz-core-kit$suffix"
     Copy-Item -LiteralPath (Join-Path $artifacts "topaz-core-kit$suffix") -Destination $product -Force
 
-    if ($verifyCore) {
-        Write-Output 'Regenerating the canonical core; this optional step can take a long time.'
-        & $cargo build -p topaz_seed --release --frozen --target $hostTarget --target-dir $target
-        if ($LASTEXITCODE -ne 0) { throw "Seed build failed (exit $LASTEXITCODE)." }
-        $regenerated = Join-Path $out 'compiler-regenerated.rs'
-        & (Join-Path $artifacts "topaz-seed$suffix") --bootstrap (Join-Path $root 'compiler\seed\initial') $regenerated
-        if ($LASTEXITCODE -ne 0) { throw "Core regeneration failed (exit $LASTEXITCODE)." }
-        $expected = (Get-FileHash -LiteralPath (Join-Path $root 'compiler\generated\native\compiler.rs') -Algorithm SHA256).Hash
-        $actual = (Get-FileHash -LiteralPath $regenerated -Algorithm SHA256).Hash
-        if ($expected -cne $actual) { throw 'Canonical core regeneration differs.' }
-        Write-Output 'Canonical core regeneration matches byte for byte.'
-    }
     Write-Output "Core Kit output: $product"
     Write-Output 'Keep the binary inside this checkout, or set TOPAZ_CORE_KIT_ROOT to its data checkout.'
     Write-Output 'No release payload or reproducibility claim is created by this local build.'
