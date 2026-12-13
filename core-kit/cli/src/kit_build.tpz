@@ -5,21 +5,46 @@ import src.kit_inputs { prepare }
 import src.responses { completed, rustSource }
 import src.toolchain { checkToolchain }
 
-const MARKER = "topaz-core-kit.kit-build/v1\n"
+const MARKER_NAME = ".topaz-core-kit-kit-build"
+const INCOMPLETE = "topaz-core-kit.kit-build/v2 incomplete\n"
+const COMPLETE = "topaz-core-kit.kit-build/v2 complete\n"
+
+export function requireCompletedBuild(output: string) -> Result<(), string> {
+  for entry in files.list(output)? {
+    if entry.name == MARKER_NAME && entry.kind == "file" && files.readText("{output}/{MARKER_NAME}")? == COMPLETE {
+      return Ok(())
+    }
+  }
+  Err("payload assembly requires a completed Core Kit 0.2 build; run kit build in a fresh output directory")
+}
+
+export function withOutputLock(output: string, native: Native, action: () -> Result<int, string>) -> Result<int, string> {
+  let lock = native("mkdir-new", ["{output}/.kit-build-lock"])?
+  let result = action()
+  match native("rmdir-empty", [lock]) {
+    case Ok(_) => result
+    case Err(error) => match result {
+      case Ok(_) => Err("could not release Kit build lock: {error}")
+      case Err(previous) => Err("{previous}\ncould not release Kit build lock: {error}")
+    }
+  }
+}
 
 function prepareOutput(output: string) -> Result<(), string> {
-  let entries = files.list(output)?
+  let entries = files.list(output)?.filter((entry) => entry.name != ".kit-build-lock")
   if entries.length == 0 { return Ok(()) }
   let mut managed = false
   for entry in entries {
     if entry.kind == "symlink" {
       return Err("Kit output must not contain symlinks: {entry.name}")
     }
-    if entry.name == ".topaz-core-kit-kit-build" && entry.kind == "file" {
+    if entry.name == MARKER_NAME && entry.kind == "file" {
       managed = true
     }
   }
-  if !managed || files.readText("{output}/.topaz-core-kit-kit-build")? != MARKER {
+  if !managed { return Err("Kit output must be empty or contain a previous kit build") }
+  let state = files.readText("{output}/{MARKER_NAME}")?
+  if state != COMPLETE && state != INCOMPLETE && state != "topaz-core-kit.kit-build/v1\n" {
     return Err("Kit output must be empty or contain a previous kit build; refusing to overwrite another project")
   }
   Ok(())
@@ -45,41 +70,44 @@ export function buildKit(
     requestedOutput
   }
   let output = native("mkdir", [requested])?
-  prepareOutput(output)?
-  files.writeText("{output}/.topaz-core-kit-kit-build", MARKER)?
-  files.writeText("{output}/cli.request.json", "{input}\n")?
+  withOutputLock(output, native, () => {
+    prepareOutput(output)?
+    files.writeText("{output}/{MARKER_NAME}", INCOMPLETE)?
+    files.writeText("{output}/cli.request.json", "{input}\n")?
 
-  io.writeLine("Compiling the local Topaz CLI")
-  let response = compile(input, closedFacts)?
-  files.writeText("{output}/cli.response.json", "{response}\n")?
-  let generated = rustSource(completed(response, "rust-source")?)?
-  let generatedPath = "{output}/generated_cli.rs"
-  files.writeText(generatedPath, generated)?
+    io.writeLine("Compiling the local Topaz CLI")
+    let response = compile(input, closedFacts)?
+    files.writeText("{output}/cli.response.json", "{response}\n")?
+    let generated = rustSource(completed(response, "rust-source")?)?
+    let generatedPath = "{output}/generated_cli.rs"
+    files.writeText(generatedPath, generated)?
 
-  io.writeLine("Linking Core Kit with the public runtime")
-  let code = process(
-    "cargo",
-    [
-      "build", "--manifest-path", "{repositoryRoot}/compiler/Cargo.toml",
-      "-p", "topaz-core-kit-native", "--bin", "topaz-core-kit",
-      "--features", "native-cli", "--release", "--frozen",
-      "--message-format=short", "--target", target.target,
-      "--target-dir", "{repositoryRoot}/compiler/target",
-    ],
-    "{repositoryRoot}/compiler",
-    [
-      "RUSTUP_TOOLCHAIN=1.96.0", "RUSTUP_AUTO_INSTALL=0", "CARGO_NET_OFFLINE=true",
-      "TOPAZ_CORE_KIT_ROOT={repositoryRoot}",
-      "TOPAZ_CORE_KIT_GENERATED_CLI={generatedPath}",
-    ],
-  )?
-  if code != 0 { return Ok(code) }
-  let binary = "topaz-core-kit{target.executableSuffix}"
-  native("copy-file", [
-    "{repositoryRoot}/compiler/target/{target.target}/release/{binary}",
-    "{output}/{binary}",
-  ])?
-  io.writeLine("Core Kit built at {output}/{binary}")
-  io.writeLine("Keep the executable inside its checkout or set TOPAZ_CORE_KIT_ROOT to that checkout")
-  Ok(0)
+    io.writeLine("Linking Core Kit with the public runtime")
+    let code = process(
+      "cargo",
+      [
+        "build", "--manifest-path", "{repositoryRoot}/compiler/Cargo.toml",
+        "-p", "topaz-core-kit-native", "--bin", "topaz-core-kit",
+        "--features", "native-cli", "--release", "--frozen",
+        "--message-format=short", "--target", target.target,
+        "--target-dir", "{repositoryRoot}/compiler/target",
+      ],
+      "{repositoryRoot}/compiler",
+      [
+        "RUSTUP_TOOLCHAIN=1.96.0", "RUSTUP_AUTO_INSTALL=0", "CARGO_NET_OFFLINE=true",
+        "TOPAZ_CORE_KIT_ROOT={repositoryRoot}",
+        "TOPAZ_CORE_KIT_GENERATED_CLI={generatedPath}",
+      ],
+    )?
+    if code != 0 { return Ok(code) }
+    let binary = "topaz-core-kit{target.executableSuffix}"
+    native("copy-file", [
+      "{repositoryRoot}/compiler/target/{target.target}/release/{binary}",
+      "{output}/{binary}",
+    ])?
+    files.writeText("{output}/{MARKER_NAME}", COMPLETE)?
+    io.writeLine("Core Kit built at {output}/{binary}")
+    io.writeLine("Keep the executable inside its checkout or set TOPAZ_CORE_KIT_ROOT to that checkout")
+    Ok(0)
+  })
 }

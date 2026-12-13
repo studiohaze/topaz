@@ -107,9 +107,6 @@ export function fromText(text: string) -> Result<CompilerRequest, string> {
   if request.schema != EXCHANGE_SCHEMA || request.languageMode != "topaz-5.21" {
     return Err("Core Kit requires the Stage 1 v2 exchange and topaz-5.21 language mode")
   }
-  if request.compilerSourceSetId != COMPILER_SOURCE_SET {
-    return Err("closed request targets a different canonical compiler source set")
-  }
   if request.producer != "topaz-stage1" && request.producer != "topaz-stage2" {
     return Err("closed request has an unsupported producer")
   }

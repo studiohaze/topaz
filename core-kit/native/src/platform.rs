@@ -53,10 +53,6 @@ fn operate(operation: &str, arguments: &[String]) -> Result<String, String> {
         ("file-metadata", [path]) => file_metadata(Path::new(path)),
         ("set-file-mode", [path, mode]) => set_file_mode(Path::new(path), mode),
         ("rename-directory-new", [source, destination]) => rename_directory_new(Path::new(source), Path::new(destination)),
-        #[cfg(feature = "native-cli")]
-        ("generated-cli-sha256", []) => Ok(env!("TOPAZ_CORE_KIT_GENERATED_SHA256").into()),
-        #[cfg(not(feature = "native-cli"))]
-        ("generated-cli-sha256", []) => Err("no generated CLI was linked into this build".into()),
         ("build-target", []) => topaz_rt::json_stringify(&Value::record(vec![
             ("target".into(), Value::str(env!("TOPAZ_CORE_KIT_TARGET"))),
             ("executableSuffix".into(), Value::str(std::env::consts::EXE_SUFFIX)),
@@ -71,7 +67,6 @@ fn operate(operation: &str, arguments: &[String]) -> Result<String, String> {
         ("set-file-mode", _) => Err("set-file-mode requires one file path and a mode".into()),
         ("rename-directory-new", _) => Err("rename-directory-new requires source and destination directory paths".into()),
         ("build-target", _) => Err("build-target accepts no arguments".into()),
-        ("generated-cli-sha256", _) => Err("generated-cli-sha256 accepts no arguments".into()),
         _ => Err(format!("unknown native operation `{operation}`")),
     }
 }

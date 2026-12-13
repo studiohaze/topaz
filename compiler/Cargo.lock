@@ -4,14 +4,13 @@ version = 4
 
 [[package]]
 name = "topaz-core-kit-native"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "topaz_host_native",
  "topaz_host_none",
  "topaz_product_runtime",
  "topaz_rt",
  "topaz_seed_compiler",
- "topaz_value",
 ]
 
 [[package]]

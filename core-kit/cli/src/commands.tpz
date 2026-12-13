@@ -7,7 +7,6 @@ import src.contracts { Capture, Compile, CompilerRequest, Native, Process, Provi
 import src.kit_build { buildKit }
 import src.installation as installation
 import src.native_build { build }
-import src.payload { recordPayload, verifyPayload }
 import src.project { Project, PROJECT_REQUEST_SCHEMA, decodeSnapshot, encodeSnapshot, prepare }
 import src.project_manifest { ProjectConfig }
 import src.refresh { refresh }
@@ -15,7 +14,6 @@ import src.release_payload as releasePayload
 import src.release_package as releasePackage
 import src.requests { encode, fromSource, fromText }
 import src.responses { completed, rustSource }
-import src.verification { verify }
 
 function closedFacts(query: string) -> Result<string, string> {
   Err("source facts are incomplete; use --root for a project or provide a complete saved request")
@@ -83,17 +81,7 @@ export function execute(
     io.writeLine(VERSION)
     return Ok(0)
   }
-  if command.name == "hash" {
-    let bytes = files.readBytes(command.source)?
-    io.writeLine(bytes.sha256().toHex())
-    return Ok(0)
-  }
-  if command.name == "kit-verify" { return verify(repositoryRoot) }
-  if command.name == "kit-build-id" {
-    io.writeLine(native("generated-cli-sha256", [])?)
-    return Ok(0)
-  }
-  if command.name == "kit-install" { return installation.install(repositoryRoot, command.source, native, capture) }
+  if command.name == "kit-install" { return installation.install(repositoryRoot, command.source, native) }
   if command.name == "kit-install-check" { return installation.checkInstalled(repositoryRoot, native) }
   if command.name == "kit-build" {
     return buildKit(repositoryRoot, command.output, compile, process, native, capture)
@@ -101,19 +89,13 @@ export function execute(
   if command.name == "kit-refresh" || command.name == "kit-refresh-check" {
     return refresh(repositoryRoot, command.name == "kit-refresh-check", compile, native)
   }
-  if command.name == "kit-binary-info" { return binaryInfo.inspect(command.source, command.other, native) }
+  if command.name == "kit-binary-info" { return binaryInfo.inspect(command.source, native) }
   if command.name == "kit-payload-assemble" {
     return releasePayload.assemble(repositoryRoot, command.source, command.recipe, command.output, native)
   }
   if command.name == "kit-payload-pack" {
     return releasePackage.pack(repositoryRoot, command.output, command.destination,
-      command.repository, command.tag, command.sourceCommit, native, capture)
-  }
-  if command.name == "kit-payload-record" {
-    return recordPayload(repositoryRoot, command.output, command.target)
-  }
-  if command.name == "kit-payload-verify" {
-    return verifyPayload(repositoryRoot, command.output)
+      command.repository, command.tag, command.sourceCommit, native)
   }
   let selected = selectInput(command, repositoryRoot, native)?
   let terminal = if command.name == "check" || command.name == "request" { "typed" } else { "rust-source" }

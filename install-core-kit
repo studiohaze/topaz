@@ -1,5 +1,5 @@
 #!/bin/sh
-# Obtain one pinned native Kit. Whole-payload and installation policy is Topaz.
+# Verify the release archive before starting its native installer.
 set -eu
 _kit_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 . "$_kit_root/core-kit/downloads.sh"
@@ -76,11 +76,13 @@ _kit_check_file "$_kit_archive" "$_kit_asset_bytes" "$_kit_asset_sha" Archive
 (
   if tar -xOzf "$_kit_archive" "$_kit_executable"; then _kit_code=0; else _kit_code=$?; fi
   printf '%s\n' "$_kit_code" > "$_kit_temporary/extract.status"
-) | head -c "$((_kit_exe_bytes + 1))" > "$_kit_candidate"
+) | head -c 268435457 > "$_kit_candidate"
 [ -f "$_kit_temporary/extract.status" ] || _kit_fail 'The first-stage extraction did not finish.'
 IFS= read -r _kit_code < "$_kit_temporary/extract.status"
 [ "$_kit_code" = 0 ] || _kit_fail 'The selected executable could not be read from the archive.'
-_kit_check_file "$_kit_candidate" "$_kit_exe_bytes" "$_kit_exe_sha" Executable
+_kit_candidate_bytes=$(wc -c < "$_kit_candidate")
+[ "$_kit_candidate_bytes" -gt 0 ] && [ "$_kit_candidate_bytes" -le 268435456 ] ||
+  _kit_fail 'The archive executable is empty or exceeds 256 MiB.'
 chmod 700 "$_kit_candidate"
 TOPAZ_CORE_KIT_ROOT=$_kit_root
 export TOPAZ_CORE_KIT_ROOT

@@ -39,21 +39,12 @@ policy in Topaz rather than importing the website product.
 The canonical Topaz source under
 `compiler/crates/topaz_self_frontend/topaz/` was already present in this
 repository and matches the source files named by
-`compiler/generated/native/compiler.json`. `core-kit/verify-core.ps1` and
-`core-kit/verify-core.sh` verify that source inventory independently.
+`compiler/generated/native/compiler.json`.
 
-## Verification state
+The canonical core request is in `compiler/seed/initial`. The CLI uses its
+own source mappings and request under `core-kit/cli`. See the
+[release observations](VALIDATION.md) for native builds by version.
 
-Earlier local work reported a standalone seed build and native host tests.
-Those reports do not verify the later Core Kit integration. The complete core
-request is now committed under `compiler/seed/initial`, and the CLI has its own
-separate input under `core-kit/cli/initial`. Subsequent Linux execution covered
-bootstrap, the Topaz CLI and a generated native sample; independent complete
-development executables also matched under the recorded build recipe. The
-owner reported successful Windows bootstrap, native smoke and byte-identical
-canonical core regeneration on the earlier integration revision. Exact
-platform/revision boundaries and remaining gates are recorded in
-[VALIDATION.md](VALIDATION.md) and [STATUS.md](STATUS.md).
 The new Core Kit adapter, generator and Topaz commands are local additions,
 not an import of the private full CLI. No new assertion about the entire
 development repository's licensing is made here.

@@ -1,4 +1,4 @@
-# Core Kit source build and verification
+# Core Kit source build
 
 ## Host environment
 
@@ -43,8 +43,7 @@ output. Explicit relative paths are relative to the caller, while the default
 The command performs these steps in Topaz.
 
 1. Check the installed Rust/Cargo version and host target.
-2. Check the canonical generated core against its manifest and prepare the
-   CLI request from current explicit file mappings.
+2. Read the canonical generated core and prepare the CLI request from current explicit file mappings.
 3. Create or admit the output directory and retain `cli.request.json`.
 4. Invoke the canonical compiler and retain `cli.response.json` and the
    successfully generated `generated_cli.rs`.
@@ -103,8 +102,7 @@ starting point. The website CLI, reference compiler, private evaluator and
 downloaded Core Kit executable do not participate.
 
 The resulting executable remains under the selected bootstrap output. Run it
-by its reported path. Bootstrap does not install a release, create an
-installation receipt or change the root launcher's catalogue selection.
+by its reported path. Use the installer to change the version selected by the root launcher.
 
 Windows uses its native `bootstrap.cmd`, without Git Bash or an execution-policy
 change. The optional `core-kit/bootstrap.ps1` targets Windows PowerShell 5.1
@@ -115,23 +113,11 @@ and newer in environments where scripts are already allowed.
 The native package manifest is `compiler/core-kit-native/Cargo.toml`, inside
 the same Cargo workspace as the public core. Its Rust sources remain in
 `core-kit/native`. Keeping the package inside the workspace avoids an absolute
-checkout path in Cargo's package identity. Source-path remapping remains a
-separate part of the reproduction recipe.
+checkout path in Cargo's package identity. Bootstrap remaps local source paths before compiling distribution binaries.
 
-With `native-cli` enabled, `core-kit/native/build.rs` reads the selected
-`TOPAZ_CORE_KIT_GENERATED_CLI` file and copies its bytes to
-`OUT_DIR/generated_cli.rs`. The generated module wrapper refers to that staged
-file. Bootstrap and `kit build` therefore use the same source location within
-a given Cargo build directory even when their retained outputs have different
-paths. The original generated files remain available for direct comparison.
-
-This removes the caller's output directory from the module's source identity.
-The Cargo output directory still belongs to the checkout, so independent
-builds also need consistent source-path mappings and native toolchain settings.
-PR #10 introduced this staging change after the differing PR #8 Windows
-executables were built. The owner's completed old-pair image report does not
-establish this change's native effect or the mismatch's cause. Current-revision
-Windows output still needs its own recorded comparison.
+With `native-cli` enabled, `core-kit/native/build.rs` copies the selected
+`TOPAZ_CORE_KIT_GENERATED_CLI` file to `OUT_DIR/generated_cli.rs`. Both build
+entry points compile the generated module from that Cargo output path.
 
 The feature boundary lets the mechanical generator build before CLI Rust
 exists. Both source bootstrap and `kit build` reuse `compiler/target` when
@@ -178,141 +164,10 @@ guarantee against every native toolchain failure.
 
 ## Input maintenance
 
-`compiler/generated/native/compiler.rs` and its manifest identify the
-canonical core. The original emission manifest also preserves its original
-runtime environment. That provenance is separate from the reduced Kit's
-current build inventory.
+After adding or removing a CLI source module, use `kit refresh` to update the
+source mappings and closed request. See [MAINTENANCE.md](MAINTENANCE.md).
 
-`compiler/seed/initial/request.json` is the canonical compiler regeneration
-input. `core-kit/cli/initial/request.json` is the separate CLI compile input.
-The CLI descriptor `core-kit/cli/REQUEST.json` lists exact source and standard
-module mappings. The additional `std.toml` boundary declaration uses the
-public runtime's TOML support and does not modify the canonical core.
+## Install or package a release
 
-Both the mechanical bootstrap generator and Topaz `kit build` fill current
-mapped file contents. They validate canonical identity, source limits and
-mapping consistency. `kit build` admits regular files within the checkout
-and rejects mapped symlink components. Module additions or removals
-also require matching source and directory facts.
-
-Run `kit refresh --check` to inspect the current CLI snapshot and inventories,
-or `kit refresh` to update the managed metadata after a source-set change.
-The command type-checks the current CLI, protects canonical input hashes and
-retains backups before replacing metadata. It needs an existing Kit with the
-maintenance command, but no Cargo build, Python, Node or core regeneration.
-See [MAINTENANCE.md](MAINTENANCE.md) for its exact scope and recovery record.
-
-Keep the refreshed initial request, `verify-core.data` and the declared
-`payload-inputs.data` list with their source changes before publication. Update the
-native-program lockfile with any change to its public runtime dependency
-graph. Building a local source edit and verifying a committed source snapshot
-are separate operations.
-
-## Recorded-input verification
-
-Before running a Kit executable, use the platform verifier from the repository
-root.
-
-```sh
-sh core-kit/verify-core.sh
-```
-
-In an existing PowerShell script environment, use the semantic verifier.
-
-```powershell
-.\core-kit\verify-core.ps1
-```
-
-After a bootstrap or Kit build, the Topaz command checks the same recorded
-byte inventory.
-
-```sh
-./out/core-kit-build/topaz-core-kit kit verify
-```
-
-The inventory covers canonical source pairs, original snapshot files,
-generated core Rust, manifests, requests, standard modules and CLI inputs.
-POSIX checks the recorded bytes through a small strict inventory format.
-PowerShell additionally checks parsed source, provenance and mapping
-relationships. An inventory is a consistency record and can be changed with
-its files. It does not independently authenticate a publisher.
-
-The PowerShell verifier decodes file bytes as strict UTF-8 without BOM-based
-encoding conversion. Keep `verify-core.data` in the format written by
-`kit refresh`; adding a BOM or saving it as UTF-16 or UTF-32 is rejected.
-Repository attributes disable automatic Git newline conversion so the recorded
-source bytes survive checkout.
-
-## Optional prebuilt installation
-
-Use `./install-core-kit` or `.\install-core-kit.cmd` for the archive selected
-by `core-kit/downloads.data`. `--archive <file>` supplies that exact pinned
-archive offline. Download installation is separate from the source bootstrap
-and introduces no release dependency into this build path. A target without
-a catalogue row uses the source bootstrap.
-
-The initial OS adapter checks the catalogue, archive and candidate executable
-before its first execution. Topaz then validates the full payload and current
-input identity, stages a version and activates it under
-`out/core-kit-installed/<target>/<archive-sha256>/`. The ordinary launcher
-uses only the selected installed version and does not download or build.
-
-POSIX installation needs `curl`, `tar` and `sha256sum` or `shasum` alongside
-ordinary shell tools. Windows needs PowerShell 5.1 or later, .NET and `tar.exe`.
-The Windows installer and launcher honor the host's script execution policy.
-They do not bypass it or change policy settings. Native `bootstrap.cmd`
-remains available when the host does not permit the PowerShell helpers.
-
-Catalogue rows come from `kit payload-pack` for the published release assets.
-A target without a row must report that it is unavailable before network
-access. Do not substitute fabricated hashes, a moving release or the website
-CLI.
-
-## Package a release
-
-Assemble the recorded native build using a reviewed release recipe.
-
-```sh
-./out/core-kit-bootstrap/topaz-core-kit kit payload-assemble \
-  --build-dir out/core-kit-bootstrap \
-  --recipe core-kit/distribution/linux-x86_64-release.json \
-  --out-dir out/payload
-```
-
-Run packaging on the candidate's native target.
-
-```text
-topaz-core-kit kit payload-pack --payload-dir <candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
-```
-
-Packaging runs the candidate checks and writes the archive and its catalogue
-row. Publish the reviewed archive on the named GitHub Release and review its
-catalogue update separately.
-
-The release archive uses flat canonical ustar and stored DEFLATE in gzip.
-Topaz owns construction and parsing, using the existing public runtime codec.
-This deterministic representation does not promise compression savings.
-The per-file and complete raw-tar ceilings are 256 MiB. Received archives
-are bounded at 512 MiB. Git's former per-file binary policy is no longer a
-product admission rule.
-
-The catalogue records the archive, executable and actual repository input
-identity. It alone is excluded from the release plumbing's reproducible input
-set to avoid a self-hash cycle; installer and launcher sources remain included.
-A publisher-declared commit is provenance rather than proof of input equality.
-The [payload guide](PAYLOADS.md) specifies the exact record and publish checks.
-
-The Linux and Windows x86-64 development recipes keep `releaseReady` false.
-Release packaging uses the per-target release recipes under
-`core-kit/distribution`. Each maps a build record into its payload and states
-the imports and minimum platform measured from the release executable. Release
-candidates come from `core-kit/repro-build.sh` or `core-kit/repro-build.ps1`
-in two separate checkouts. [VALIDATION.md](VALIDATION.md) records the
-comparisons and first installations behind each catalogue row.
-
-`kit payload-record` and `kit payload-verify` retain their byte-inventory
-scope. They do not inspect native compatibility, build independently or
-approve a release. The POSIX `core-kit/repro-build.sh` applies stable source-path
-mappings. [REPRODUCIBILITY.md](REPRODUCIBILITY.md) defines the comparison
-environment. Actual executions belong in [VALIDATION.md](VALIDATION.md) and
-remaining work in [STATUS.md](STATUS.md).
+See the [download guide](../dist/README.md) for installation and the
+[release guide](PAYLOADS.md) for building a new archive on its native host.

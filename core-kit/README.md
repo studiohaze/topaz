@@ -12,7 +12,6 @@ The [root README](../README.md) introduces the product and its distribution.
 | [`cli/src/`](cli/src) | Commands, projects, compiler requests, diagnostics, builds, maintenance and payload policy in Topaz |
 | [`cli/initial/request.json`](cli/initial/request.json) | Complete initial input for compiling the CLI |
 | [`cli/REQUEST.json`](cli/REQUEST.json) | Explicit source and standard-module mappings |
-| [`cli/std/`](cli/std) | Canonical seed exports and additional public standard-module boundary declarations |
 | [`cli/templates/`](cli/templates) | Native program entry, default capabilities and public runtime lockfile |
 | [`native/src/lib.rs`](native/src/lib.rs) | Canonical compiler callback and source-provider relay |
 | [`native/src/process.rs`](native/src/process.rs) | Child processes, terminal I/O and bounded output capture |
@@ -20,11 +19,9 @@ The [root README](../README.md) introduces the product and its distribution.
 | [`native/src/main.rs`](native/src/main.rs) | Native entry point and exit or error handling |
 | [`native/src/bin/generate-cli.rs`](native/src/bin/generate-cli.rs) | Mechanical initial-input materialization for a source bootstrap |
 | [`../compiler/core-kit-native/Cargo.toml`](../compiler/core-kit-native/Cargo.toml) | Native package manifest inside the public Cargo workspace |
-| [`repro-build.sh`](repro-build.sh) | POSIX bootstrap with recorded source-path mappings |
-| [`verify-core.data`](verify-core.data) | Recorded source, seed and CLI byte inventory |
 | [`distribution/`](distribution) | Versioned platform recipes, component records, notices and runtime companions |
-| [`downloads.data`](downloads.data) | Pinned optional GitHub Release assets and exact input identities |
-| [`../install-core-kit`](../install-core-kit) and [`../install-core-kit.cmd`](../install-core-kit.cmd) | First-run OS adapters that verify archive and executable bytes before calling Topaz |
+| [`downloads.data`](downloads.data) | Pinned GitHub Release archive names, sizes and SHA-256 |
+| [`../install-core-kit`](../install-core-kit) and [`../install-core-kit.cmd`](../install-core-kit.cmd) | First-run OS adapters that verify the archive before starting its installer |
 
 The CLI export takes `args`, `repositoryRoot`, `compile`, `process`, `native`
 and `capture`. The canonical compile callback accepts a JSON request and a
@@ -55,9 +52,8 @@ sequence in Topaz and writes a local Kit under `out/core-kit-build`.
 
 Use `kit refresh --check` to inspect the current CLI and its recorded inputs
 without writing files. Use `kit refresh` after a source-set change to update
-the mappings, initial snapshot and inventories together. The command checks
-the actual native callable contract, preserves protected core inputs and
-retains backups before replacing metadata.
+the source mappings and initial snapshot together. The command checks
+the native callable contract and retains backups before replacing metadata.
 
 Use the repository's `bootstrap` or `bootstrap.cmd` when starting from
 Rust/Cargo without running a prebuilt Kit. This path builds the public core
@@ -67,73 +63,11 @@ expensive canonical self-regeneration separate.
 
 ## Optional platform downloads
 
-Build this checkout using the [source bootstrap](../README.md#build-the-kit-from-source).
-When `downloads.data` lists a GitHub Release asset for your platform,
-`install-core-kit` or `install-core-kit.cmd` can fetch the matching archive.
-Pass `--archive` to use an already downloaded copy.
+Use `install-core-kit` or `install-core-kit.cmd` to download the archive
+selected for this checkout and target. The first-run adapter authenticates
+the archive against `downloads.data` before starting its installer. The Kit
+installs into a temporary directory and activates the completed installation
+with a rename. `topaz` and `topaz.cmd` use the selected tag offline.
 
-The OS adapter checks archive and executable bytes before the executable's
-first run. Topaz's `kit install` then validates the full archive, assembled
-payload and current source input identity. It owns the installation lock,
-staging and final version-directory activation. Installed versions stay under
-`out/core-kit-installed`, and the ordinary launchers use the exact catalogue
-selection without network access.
-
-Source bootstrap remains independent of that installation path. It writes
-`out/core-kit-bootstrap` and reports an executable to run directly. It does
-not install a release or replace an installed version.
-
-## Prepare platform payloads
-
-Use `kit payload-assemble` with a completed Kit build and a checked-in recipe
-under `distribution/`. Topaz admits the request and successful compiler
-response, checks the executable's format and declared dependencies, and
-prepares its generated CLI, component records, notices and runtime files in
-a new directory. The candidate includes `assembly.json` and `payload.json`.
-
-`kit payload-pack` requires a release recipe and a Kit running on the
-candidate target. It runs the candidate's native checks and prepares the
-named release archive plus its download catalogue row. Topaz writes and
-checks the archive's deterministic representation. The publisher reviews the
-outputs, uploads the asset to the declared GitHub Release and commits the
-catalogue update. Packaging does not publish or modify Git.
-
-Use `kit binary-info --file` to inspect a native image without executing it.
-Add `--other` for a bounded comparison of two images. Structural information
-helps investigate a mismatch. Target support and minimum system requirements
-come from the recipe and recorded native validation.
-
-## Verification scope
-
-| Check | Scope |
-| --- | --- |
-| `kit verify` | Recorded source, initial-source, manifest and CLI input bytes |
-| `kit refresh --check` | Current CLI type and callable contract, mappings, initial snapshot and inventories |
-| `kit payload-verify` | Exact candidate files and declared checkout inputs |
-| `kit payload-pack` | Native candidate checks, release archive and download record |
-| `kit install --archive` | Pinned archive, assembled payload and current checkout input identity |
-| `kit install --check` | Selected installation, reconstructed canonical archive identity and current checkout inputs |
-| Independent payload reproduction | Complete native outputs and accompanying files under a recorded environment |
-
-PowerShell verification adds parsed relationships between the JSON inputs to
-the common byte checks. A consistent inventory does not establish a compiler
-rebuild, and a core regeneration result does not establish complete native
-payload reproduction.
-
-## Developer guides
-
-- [Source bootstrap and Kit builds](BUILD.md)
-- [Project manifests and saved inputs](PROJECTS.md)
-- [CLI snapshot and inventory maintenance](MAINTENANCE.md)
-- [Local execution handoff](LOCAL-VALIDATION.md)
-- [Executed validation and artifact identities](VALIDATION.md)
-- [Independent native reproduction](REPRODUCIBILITY.md)
-- [Payload assembly and publication](PAYLOADS.md)
-- [Implementation and release status](STATUS.md)
-
-Each distributed target carries its platform requirements and recipe identity
-in `assembly.json`. The validation record identifies the source revisions,
-build environments and comparisons behind the published files. Consult those
-records when reproducing a target or investigating a platform-specific result.
-
-On Windows, the path-mapping wrapper uses the .NET Framework C# compiler supplied with Windows PowerShell. Bootstrap checks for it before starting Cargo.
+See the [download guide](../dist/README.md) for platform requirements and the
+[release guide](PAYLOADS.md) for assembling and packaging archives.

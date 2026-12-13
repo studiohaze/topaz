@@ -41,7 +41,7 @@ Matt Park
 
 Install the stable release from the [download page](https://topaz.ooo/en/download) and start with the [Topaz 5 manual](https://topaz.ooo/v5.21/en/docs/introduction). To check a release you downloaded, follow [VERIFY.md](VERIFY.md).
 
-This repository holds Topaz Core Kit 5.21.3, including the public compiler and a CLI written in Topaz. To build it from source, install Rust and Cargo 1.96.0 and run the bootstrap. On Windows, clone into a short folder such as `C:\src\topaz`, because long paths inside the checkout can make installation fail.
+This repository holds Core Kit 0.2.0 for Topaz 5.21.3, including the public compiler and a CLI written in Topaz. To build it from source, install Rust and Cargo 1.96.0 and run the bootstrap. On Windows, clone into a short folder such as `C:\src\topaz`, because long paths inside the checkout can make installation fail.
 
 ```sh
 git clone https://github.com/studiohaze/topaz.git

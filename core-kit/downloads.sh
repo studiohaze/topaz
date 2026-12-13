@@ -49,11 +49,11 @@ _kit_load_download() {
       return length(value) <= 9 && value ~ /^[1-9][0-9]*$/ && value + 0 <= maximum
     }
     NR == 1 {
-      if ($0 != "topaz.core-kit-downloads/v1") fail("Unsupported Core Kit download catalogue.")
+      if ($0 != "topaz.core-kit-downloads/v2") fail("Unsupported Core Kit download catalogue.")
       next
     }
     {
-      if (NF != 10 || NR > 7) fail("A catalogue row must have ten fields and there may be at most six targets.")
+      if (NF != 7 || NR > 7) fail("A catalogue row must have seven fields and there may be at most six targets.")
       target=$1
       if (target != "aarch64-apple-darwin" && target != "aarch64-pc-windows-msvc" &&
           target != "aarch64-unknown-linux-gnu" && target != "x86_64-apple-darwin" &&
@@ -64,17 +64,17 @@ _kit_load_download() {
       if (split($2, repository, "/") != 2 || !token(repository[1]) || !token(repository[2]))
         fail("Invalid GitHub repository in the Core Kit download catalogue.")
       if (!token($3) || tolower($3) == "latest") fail("A catalogue release tag must be a fixed portable name.")
-      if (!hex($4,40) || !hex($5,64) || !hex($8,64) || !hex($10,64))
+      if (!hex($4,40) || !hex($7,64))
         fail("A catalogue source identity or SHA-256 is invalid.")
-      if ($6 != "topaz-core-kit-" target ".tar.gz") fail("The release asset name does not match its target.")
-      if (!number($7,536870912) || !number($9,268435456)) fail("A catalogue byte count is invalid or exceeds its limit.")
+      if ($5 != "topaz-core-kit-" target ".tar.gz") fail("The release asset name does not match its target.")
+      if (!number($6,536870912)) fail("A catalogue byte count is invalid or exceeds its limit.")
       if (target == wanted) selected=$0
     }
     END { if (bad) exit 1; if (NR == 0) exit 1; if (selected != "") print selected }
   ' "$_kit_catalogue") || _kit_fail "$_kit_row"
   [ -n "$_kit_row" ] ||
     _kit_fail "Missing platform row: this checkout has no Core Kit archive for $_kit_target. Build from source with ./bootstrap."
-  IFS='|' read -r _kit_selected_target _kit_repository _kit_tag _kit_source_commit _kit_inputs_sha _kit_asset _kit_asset_bytes _kit_asset_sha _kit_exe_bytes _kit_exe_sha <<EOF
+  IFS='|' read -r _kit_selected_target _kit_repository _kit_tag _kit_source_commit _kit_asset _kit_asset_bytes _kit_asset_sha <<EOF
 $_kit_row
 EOF
   [ "$_kit_selected_target" = "$_kit_target" ] || _kit_fail 'The selected catalogue target changed.'
@@ -114,7 +114,7 @@ $_kit_version"
 }
 
 _kit_installed_path() {
-  _kit_version="$_kit_root/out/core-kit-installed/$_kit_target/$_kit_asset_sha"
+  _kit_version="$_kit_root/out/core-kit-installed/$_kit_target/release-$_kit_tag"
   for _kit_directory in "$_kit_root/out" "$_kit_root/out/core-kit-installed" \
     "$_kit_root/out/core-kit-installed/$_kit_target" "$_kit_version"; do
     [ ! -L "$_kit_directory" ] || _kit_fail "Unexpected symlink in the installation cache: $_kit_directory"
@@ -122,19 +122,7 @@ _kit_installed_path() {
     [ -d "$_kit_directory" ] && [ -x "$_kit_directory" ] ||
       _kit_fail "Expected an accessible installation cache directory: $_kit_directory"
   done
-  _kit_receipt="$_kit_version/installation.data"
-  [ -f "$_kit_receipt" ] && [ ! -L "$_kit_receipt" ] ||
-    _kit_damaged_installation 'The local Core Kit installation receipt is missing or invalid.'
-  printf 'topaz.core-kit-installation/v1|%s|%s|%s\n' "$_kit_target" "$_kit_asset_sha" "$_kit_inputs_sha" |
-    cmp -s - "$_kit_receipt" || {
-      [ "$?" -eq 1 ] || _kit_fail "Cannot compare the local installation receipt: $_kit_receipt"
-      _kit_damaged_installation 'The local Core Kit installation receipt does not match this checkout catalogue.'
-    }
-  _kit_directory="$_kit_version/payload"
-  [ -d "$_kit_directory" ] && [ ! -L "$_kit_directory" ] ||
-    _kit_damaged_installation 'The matching Core Kit payload directory is missing or invalid.'
-  [ -x "$_kit_directory" ] || _kit_fail "Cannot access the local payload directory: $_kit_directory"
-  _kit_payload="$_kit_directory/$_kit_executable"
-  [ -f "$_kit_payload" ] && [ ! -L "$_kit_payload" ] && [ -x "$_kit_payload" ] ||
-    _kit_damaged_installation 'The matching Core Kit executable is missing or not executable.'
+  _kit_payload="$_kit_version/$_kit_executable"
+  [ -f "$_kit_payload" ] && [ ! -L "$_kit_payload" ] && [ -x "$_kit_payload" ] && [ -s "$_kit_payload" ] ||
+    _kit_damaged_installation 'The matching Core Kit executable is missing, empty or not executable.'
 }

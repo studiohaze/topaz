@@ -1,11 +1,10 @@
 import std.fs as files
 import std.io as io
 import std.json as json
-import src.contracts { COMPILER_SOURCE_SET, Compile, Native }
-import src.refresh_inputs { prepareRefresh, validationRequest }
-import src.refresh_inventory { RefreshFile, prepareInventories }
+import src.contracts { Compile, Native }
+import src.payload_files { requireRegularInput }
+import src.refresh_inputs { PreparedCli, prepareRefresh, validationRequest }
 import src.responses { completed }
-import src.verification { validateRecordedInputs }
 
 const BACKUP_ROOT = "out/core-kit-refresh"
 const MARKER = "topaz.core-kit-refresh-backups/v1\n"
@@ -14,15 +13,29 @@ record ReceiptFile derives JSON {
   path: string,
   before: string,
   after: string,
-  beforeSha256: string,
-  afterSha256: string,
 }
 
 record Receipt derives JSON {
   schema: string,
-  compilerSourceSetId: string,
   state: string,
   files: Array<ReceiptFile>,
+}
+
+record RefreshFile {
+  path: string,
+  before: string,
+  after: string,
+}
+
+function prepareChanges(root: string, cli: PreparedCli) -> Result<Array<RefreshFile>, string> {
+  let descriptor = "core-kit/cli/REQUEST.json"
+  let snapshot = "core-kit/cli/initial/request.json"
+  requireRegularInput(root, descriptor)?
+  requireRegularInput(root, snapshot)?
+  Ok([
+    RefreshFile { path: descriptor, before: files.readText("{root}/{descriptor}")?, after: cli.descriptorText },
+    RefreshFile { path: snapshot, before: files.readText("{root}/{snapshot}")?, after: cli.requestText },
+  ])
 }
 
 function closedFacts(query: string) -> Result<string, string> {
@@ -102,15 +115,11 @@ function stage(directory: string, changed: Array<RefreshFile>) -> Result<Receipt
     let after = "{index}.after"
     files.writeText("{directory}/{before}", file.before)?
     files.writeText("{directory}/{after}", file.after)?
-    records.push(ReceiptFile {
-      path: file.path, before: before, after: after,
-      beforeSha256: file.before.encodeUtf8().sha256().toHex(),
-      afterSha256: file.after.encodeUtf8().sha256().toHex(),
-    })
+    records.push(ReceiptFile { path: file.path, before: before, after: after })
     index += 1
   }
   let receipt = Receipt {
-    schema: "topaz.core-kit-refresh/v1", compilerSourceSetId: COMPILER_SOURCE_SET,
+    schema: "topaz.core-kit-refresh/v2",
     state: "prepared", files: records,
   }
   writeReceipt(directory, receipt, "prepared")?
@@ -173,7 +182,7 @@ function replaceFiles(root: string, directory: string, changed: Array<RefreshFil
 }
 
 function applyLocked(root: string, base: string, plan: Array<RefreshFile>, changed: Array<RefreshFile>, native: Native) -> Result<int, string> {
-  let fresh = prepareInventories(root, prepareRefresh(root)?)?
+  let fresh = prepareChanges(root, prepareRefresh(root)?)?
   if !samePlan(plan, fresh) { return Err("inputs changed while preparing refresh; no metadata was replaced") }
   let directory = newBackup(base, native)?
   let receipt = stage(directory, changed)?
@@ -182,7 +191,7 @@ function applyLocked(root: string, base: string, plan: Array<RefreshFile>, chang
   let replacement = replaceFiles(root, directory, changed, native)
   let applied = match replacement.failure {
     case Some(error) => Err(error)
-    case None => validateRecordedInputs(root)
+    case None => Ok(())
   }
   match applied {
     case Ok(_) => {
@@ -216,20 +225,20 @@ function applyLocked(root: string, base: string, plan: Array<RefreshFile>, chang
 
 export function refresh(root: string, checkOnly: bool, compile: Compile, native: Native) -> Result<int, string> {
   let cli = prepareRefresh(root)?
-  let plan = prepareInventories(root, cli)?
+  let plan = prepareChanges(root, cli)?
   // A source edit must pass the unchanged compiler before it becomes a new
   // recorded snapshot. This performs no Cargo build or core regeneration.
   let request = validationRequest(cli.requestText)?
   completed(compile(request, closedFacts)?, "typed")?
   let changed = changedFiles(plan)
   if changed.length == 0 {
-    io.writeLine("CLI snapshot and inventories match {cli.sourceCount} source modules.")
+    io.writeLine("CLI snapshot is current for {cli.sourceCount} source modules.")
     return Ok(0)
   }
   if checkOnly {
     let mut paths: Array<string> = []
     for file in changed { paths.push(file.path) }
-    return Err("CLI snapshot or inventories need refresh:\n{paths.join("\n")}\nRun kit refresh to update these metadata files.")
+    return Err("CLI snapshot needs refresh:\n{paths.join("\n")}\nRun kit refresh to update these metadata files.")
   }
   let base = backupRoot(root, native)?
   let lock = "{base}/lock"

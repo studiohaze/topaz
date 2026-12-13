@@ -1,19 +1,17 @@
 import std.fs as files
 import std.json { JSONValue, parse, parseAs, stringify }
 import src.contracts {
-  COMPILER_SOURCE_SET, CompilerRequest, DirectoryEntry, HostFact,
+  CompilerRequest, DirectoryEntry, HostFact,
   PackageFacts, StandardModule,
 }
 import src.payload_files as payloadFiles
 import src.requests { fromText }
 
-// Preparation is read-only. The caller admits the protected repository
-// inventory and commits all refreshed artifacts together after compilation.
+// Preparation is read-only. The caller writes the descriptor and closed
+// source snapshot together after compilation.
 export record PreparedCli {
   descriptorText: string,
   requestText: string,
-  sourcePaths: Array<string>,
-  standardPaths: Array<string>,
   sourceCount: int,
 }
 
@@ -281,69 +279,41 @@ function standardName(filename: string) -> Result<string, string> {
   Ok(name)
 }
 
-function standardMappings(root: string) -> Result<Array<StandardMapping>, string> {
-  let mut mappings: Array<StandardMapping> = []
+function addStandardMappings(root: string, directory: string, initial: Array<StandardMapping>) -> Result<Array<StandardMapping>, string> {
+  requireDirectory(root, directory)?
+  let children = files.list("{root}/{directory}")?
+  if initial.length + children.length > MAX_STANDARD_MODULES { return Err("too many CLI standard modules") }
+  let mut mappings = initial
   let mut identities: Set<string> = set {}
-  let provenance = parseDocument(readText(root, "compiler/seed/initial/REQUEST-PROVENANCE.json", 1048576)?, "seed provenance")?
-  let canonical = required(provenance, "standardModules", "seed provenance")?
-  let paths = match canonical.keys() {
-    case Some(found) => found
-    case None => return Err("seed standardModules must be an object")
-  }
-  if paths.length > MAX_STANDARD_MODULES { return Err("too many canonical standard modules") }
-  let mut canonicalNames: Array<string> = []
-  let mut hashes: Map<string, string> = map {}
-  for path in paths {
-    let parts = path.split("/")
-    if parts.length != 2 || parts[0] != "std" { return Err("invalid canonical standard module path: {path}") }
-    let name = standardName(parts[1])?
-    let lower = portableName(name)?
-    if name != lower || identities.contains(lower) { return Err("duplicate or case-aliased canonical standard module: {path}") }
-    let hash = stringValue(required(canonical, path, "seed standardModules")?, "standard module digest")?
-    let source = readText(root, "compiler/seed/initial/{path}", 67108864)?
-    if source.encodeUtf8().sha256().toHex() != hash { return Err("canonical standard module differs from seed provenance: {path}") }
-    identities.add(lower)
-    hashes.insert(name, hash)
-    canonicalNames.push(name)
-  }
-  canonicalNames.sort()
-  for name in canonicalNames {
-    mappings.push(StandardMapping {
-      identity: "std.{name}", path: "std/{name}.tpz",
-      sourceFile: "compiler/seed/initial/std/{name}.tpz",
-    })
-  }
-  requireDirectory(root, "{CLI_ROOT}/std")?
-  let children = files.list("{root}/{CLI_ROOT}/std")?
-  if children.length + 4 > MAX_STANDARD_MODULES { return Err("too many CLI standard modules") }
+  for mapping in initial { identities.add(portablePath(mapping.path)?) }
   let mut names: Array<string> = []
-  let mut discovered: Set<string> = set {}
   for child in children {
-    if child.kind != "file" { return Err("CLI standard modules must be regular files, without subdirectories or symlinks: {child.name}") }
+    if child.kind != "file" { return Err("CLI standard modules must be regular files: {child.name}") }
     let name = standardName(child.name)?
-    let lower = portableName(name)?
-    if discovered.contains(lower) { return Err("duplicate or case-aliased CLI standard module name: {child.name}") }
-    discovered.add(lower)
-    if identities.contains(lower) {
-      let source = readText(root, "{CLI_ROOT}/std/{child.name}", 67108864)?
-      if name != lower || source.encodeUtf8().sha256().toHex() != hashes.getOr(name, "") {
-        return Err("CLI standard module differs from canonical seed export: {child.name}")
-      }
-      continue
-    }
+    let key = portablePath("std/{child.name}")?
+    if identities.contains(key) { return Err("duplicate or case-aliased CLI standard module: {child.name}") }
+    identities.add(key)
     names.push(name)
   }
   names.sort()
   for name in names {
     mappings.push(StandardMapping {
-      identity: "std.{name}", path: "std/{name}.tpz", sourceFile: "{CLI_ROOT}/std/{name}.tpz",
+      identity: "std.{name}", path: "std/{name}.tpz", sourceFile: "{directory}/{name}.tpz",
     })
   }
   Ok(mappings)
 }
 
+function standardMappings(root: string) -> Result<Array<StandardMapping>, string> {
+  let seed = addStandardMappings(root, "compiler/seed/initial/std", [])?
+  for entry in files.list("{root}/{CLI_ROOT}")? {
+    if entry.name == "std" { return addStandardMappings(root, "{CLI_ROOT}/std", seed) }
+  }
+  Ok(seed)
+}
+
 function validatePrevious(descriptor: Descriptor, initial: CompilerRequest) -> Result<(), string> {
-  if descriptor.schema != "topaz.note.core-kit-cli-request/v2" || descriptor.compilerSourceSetId != COMPILER_SOURCE_SET {
+  if descriptor.schema != "topaz.note.core-kit-cli-request/v2" || descriptor.compilerSourceSetId != initial.compilerSourceSetId {
     return Err("CLI descriptor does not identify this canonical compiler")
   }
   if descriptor.requestFile != INITIAL_REQUEST { return Err("CLI descriptor must use {INITIAL_REQUEST}") }
@@ -416,17 +386,14 @@ function validatePrevious(descriptor: Descriptor, initial: CompilerRequest) -> R
     let name = standardName(pieces[1])?
     let lower = portableName(name)?
     if mapping.identity != "std.{name}" || standardNames.contains(lower) { return Err("invalid or duplicate existing CLI standard module identity") }
-    let canonical = name == "bytes" || name == "fs" || name == "io" || name == "json"
     let seedFile = "compiler/seed/initial/std/{name}.tpz"
-    let sourceFile = if canonical { seedFile } else { "{CLI_ROOT}/std/{name}.tpz" }
-    // Accept the earlier CLI-owned TOML mapping while migrating it to the
-    // seed owner. All proposed mappings come from the seed provenance above.
-    if mapping.sourceFile != sourceFile && !(name == "toml" && mapping.sourceFile == seedFile) {
+    let localFile = "{CLI_ROOT}/std/{name}.tpz"
+    if mapping.sourceFile != seedFile && mapping.sourceFile != localFile {
       return Err("existing CLI standard mapping has an unsupported source location")
     }
     standardNames.add(lower)
     standards.insert(mapping.identity, mapping.path)
-    if canonical { fixed.add(name) }
+    if mapping.sourceFile == seedFile { fixed.add(name) }
   }
   for name in ["bytes", "fs", "io", "json"] {
     if !fixed.contains(name) { return Err("existing CLI descriptor omits canonical standard module std.{name}") }
@@ -471,7 +438,6 @@ export function prepareRefresh(root: string) -> Result<PreparedCli, string> {
   let tree = sourceTree(root)?
   if tree.paths.length > initial.maxSourceFacts { return Err("refreshed CLI sources exceed the declared source budget") }
   let mut mappings: Array<SourceMapping> = []
-  let mut sourcePaths: Array<string> = []
   let mut facts: Array<HostFact> = []
   let mut entryFound = false
   let mut entrySource = ""
@@ -486,7 +452,6 @@ export function prepareRefresh(root: string) -> Result<PreparedCli, string> {
       entrySource = source
     }
     mappings.push(SourceMapping { logicalPath: path, path: physical })
-    sourcePaths.push(physical)
     facts.push(HostFact {
       kind: "read-source", mountId: "root", logicalPath: path,
       status: "present", source: source, entries: [], aliasClass: "", reasonCode: "",
@@ -503,15 +468,12 @@ export function prepareRefresh(root: string) -> Result<PreparedCli, string> {
 
   let standards = standardMappings(root)?
   let mut modules: Array<StandardModule> = []
-  let mut standardPaths: Array<string> = []
   for mapping in standards {
     let source = readText(root, mapping.sourceFile, initial.maxTotalSourceBytes)?
     totalBytes += source.byteLength()
     if totalBytes > initial.maxTotalSourceBytes { return Err("refreshed CLI and standard modules exceed the declared byte budget") }
     modules.push(StandardModule { identity: mapping.identity, path: mapping.path, source: source })
-    standardPaths.push(mapping.sourceFile)
   }
-  standardPaths.sort()
   let request = CompilerRequest {
     ...initial, source: entrySource, facts: facts,
     package: PackageFacts { ...initial.package, generatedStdModules: modules },
@@ -524,7 +486,7 @@ export function prepareRefresh(root: string) -> Result<PreparedCli, string> {
   let updatedText = stringify(updated)?
   Ok(PreparedCli {
     descriptorText: "{updatedText}\n", requestText: "{requestText}\n",
-    sourcePaths: sourcePaths, standardPaths: standardPaths, sourceCount: tree.paths.length,
+    sourceCount: tree.paths.length,
   })
 }
 

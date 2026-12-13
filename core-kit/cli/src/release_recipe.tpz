@@ -1,7 +1,8 @@
 import std.bytes { Bytes }
 import std.fs as files
 import std.json as json
-import src.payload_files { portablePath, repositoryFiles, requireRegularInput }
+import src.contracts { Native, fileMetadata }
+import src.payload_files { portablePath, requireRegularInput }
 
 export const RECIPE_SCHEMA = "topaz.core-kit-release-recipe/v2"
 export const PAYLOAD_FILE_BYTE_LIMIT = 268435456
@@ -22,13 +23,6 @@ export record ReleaseRecipe derives JSON {
   files: Array<ReleaseFile>,
   fileByteLimit: int,
   releaseReady: bool,
-}
-
-export record LoadedRecipe {
-  path: string,
-  text: string,
-  sha256: string,
-  recipe: ReleaseRecipe,
 }
 
 // These existing texts retain their own scope and terms. The component and
@@ -200,36 +194,18 @@ export function admitRecipe(text: string) -> Result<ReleaseRecipe, string> {
   Ok(recipe)
 }
 
-export function loadRecipe(root: string, path: string) -> Result<LoadedRecipe, string> {
+export function loadRecipe(root: string, path: string, native: Native) -> Result<ReleaseRecipe, string> {
   portablePath(path)?
   if !path.startsWith("core-kit/distribution/") || !path.endsWith(".json") {
     return Err("release recipe must be a repository-relative JSON file under core-kit/distribution")
   }
-  let records = repositoryFiles(root)?
-  let mut covered: Set<string> = set {}
-  let mut byteCounts: Map<string, int> = map {}
-  let mut hashes: Map<string, string> = map {}
-  for record in records {
-    covered.add(record.path)
-    byteCounts.insert(record.path, record.bytes)
-    hashes.insert(record.path, record.sha256)
-  }
-  if !covered.contains(path) { return Err("release recipe is absent from the repository input inventory") }
   requireRegularInput(root, path)?
-  let text = files.readText("{root}/{path}")?
-  let digest = text.encodeUtf8().sha256().toHex()
-  if digest != hashes.getOr(path, "") { return Err("release recipe changed while its inputs were inspected") }
-  let recipe = admitRecipe(text)?
+  let meta = fileMetadata("{root}/{path}", native)?
+  if meta.bytes == 0 || meta.bytes > 1048576 { return Err("release recipe size is outside its limit") }
+  let recipe = admitRecipe(files.readText(meta.path)?)?
   for file in recipe.files {
     if file.source == path { return Err("release recipe cannot copy itself through a file mapping") }
-    if !covered.contains(file.source) {
-      return Err("release source is absent from the repository input inventory: {file.source}")
-    }
     requireRegularInput(root, file.source)?
-    let size = byteCounts.getOr(file.source, 0)
-    if size == 0 || size > recipe.fileByteLimit {
-      return Err("release source must be nonempty and within the payload file limit: {file.source}")
-    }
   }
-  Ok(LoadedRecipe { path: path, text: text, sha256: digest, recipe: recipe })
+  Ok(recipe)
 }

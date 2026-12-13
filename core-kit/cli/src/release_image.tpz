@@ -20,7 +20,6 @@ export record Section derives JSON {
   name: string,
   offset: int,
   bytes: int,
-  sha256: string,
 }
 
 export record Field derives JSON {
@@ -32,7 +31,6 @@ export record Image derives JSON {
   format: string,
   target: string,
   bytes: int,
-  sha256: string,
   dependencies: Array<string>,
   sections: Array<Section>,
   metadata: Array<Field>,
@@ -137,8 +135,7 @@ function uniqueDependencies(names: Array<string>) -> Result<Array<string>, strin
 function section(data: Bytes, previous: Array<Section>, name: string, offset: int, size: int) -> Result<Section, string> {
   if previous.length >= MAX_SECTIONS { return Err("binary has more than 64 sections") }
   checkedRange(data, offset, size)?
-  // Reject overlapping raw sections before hashing. This also bounds total
-  // section hashing by image length, even when all headers are adversarial.
+  // File-backed sections must occupy disjoint extents.
   if size > 0 {
     for old in previous {
       if old.bytes > 0 && offset < old.offset + old.bytes && old.offset < offset + size {
@@ -146,7 +143,7 @@ function section(data: Bytes, previous: Array<Section>, name: string, offset: in
       }
     }
   }
-  Ok(Section { name: name, offset: offset, bytes: size, sha256: data.slice(offset, offset + size).sha256().toHex() })
+  Ok(Section { name: name, offset: offset, bytes: size })
 }
 
 function mapped(segments: Array<Segment>, address: int, size: int, headerBytes: int) -> Result<Region, string> {
@@ -182,7 +179,7 @@ function executableEntry(segments: Array<Segment>, entry: int, executeFlag: int)
 
 function observed(format: string, target: string, data: Bytes, dependencies: Array<string>, sections: Array<Section>, metadata: Array<Field>) -> Result<Image, string> {
   Ok(Image {
-    format: format, target: target, bytes: data.length(), sha256: data.sha256().toHex(),
+    format: format, target: target, bytes: data.length(),
     dependencies: uniqueDependencies(dependencies)?, sections: sections, metadata: metadata,
   })
 }
@@ -519,7 +516,6 @@ function inspectPe(data: Bytes) -> Result<Image, string> {
     Field { name: "targetEvidence", value: "PE32+ format and machine; producer ABI and runtime compatibility are not established" },
     Field { name: "pe.timestamp", value: "{timestamp}" },
     Field { name: "pe.machine", value: "{machine}" },
-    Field { name: "pe.headersSha256", value: data.slice(0, headerBytes).sha256().toHex() },
     Field { name: "pe.checksum", value: "{checksum}" },
     Field { name: "pe.imageBase", value: "{imageBase}" },
     Field { name: "pe.entryRva", value: "{entry}" },

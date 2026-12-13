@@ -1,6 +1,6 @@
 [package]
 name = "topaz-core-kit-native"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.96.0"
 workspace = ".."
@@ -18,9 +18,6 @@ topaz_host_native = { path = "../crates/topaz_host_native" }
 topaz_product_runtime = { path = "../crates/topaz_product_runtime" }
 topaz_host_none = { path = "../crates/topaz_host_none" }
 topaz_seed_compiler = { path = "../crates/topaz_seed_compiler" }
-
-[build-dependencies]
-topaz_value = { workspace = true }
 
 [lints]
 workspace = true

@@ -48,9 +48,7 @@ The bootstrap reports a new executable under the selected output directory.
 Run it by that path. Download installation and catalogue selection are separate
 operations described in the [root README](../README.md).
 
-Use [VALIDATION.md](../core-kit/VALIDATION.md) for the exact revisions,
-environments and comparisons behind observed results, and
+Use [VALIDATION.md](../core-kit/VALIDATION.md) for the release revisions and native execution environments, and
 [STATUS.md](../core-kit/STATUS.md) for implementation and release readiness.
 The [local validation guide](../core-kit/LOCAL-VALIDATION.md) explains how to
-preserve native artifacts and investigate a mismatch without repeating
-unrelated compiler regeneration.
+build and package on the native target.

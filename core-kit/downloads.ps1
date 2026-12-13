@@ -60,7 +60,7 @@ function Get-TopazDownload {
         }
     }
     $lines = [Text.Encoding]::ASCII.GetString($bytes).Split([char]10)
-    if ($lines[0] -cne 'topaz.core-kit-downloads/v1' -or $lines.Length -gt 8) {
+    if ($lines[0] -cne 'topaz.core-kit-downloads/v2' -or $lines.Length -gt 8) {
         throw 'Unsupported Core Kit download catalogue or too many target rows.'
     }
     $targets = @('aarch64-apple-darwin', 'aarch64-pc-windows-msvc', 'aarch64-unknown-linux-gnu',
@@ -69,8 +69,8 @@ function Get-TopazDownload {
     $selected = $null
     for ($i = 1; $i -lt ($lines.Length - 1); $i++) {
         $fields = $lines[$i].Split([char]'|')
-        if ($fields.Length -ne 10 -or -not ($targets -ccontains $fields[0])) {
-            throw 'A catalogue row must have ten fields and a supported target.'
+        if ($fields.Length -ne 7 -or -not ($targets -ccontains $fields[0])) {
+            throw 'A catalogue row must have seven fields and a supported target.'
         }
         if ($previous -ne '' -and [string]::CompareOrdinal($fields[0], $previous) -le 0) {
             throw 'Catalogue targets must be sorted and unique.'
@@ -86,22 +86,18 @@ function Get-TopazDownload {
             throw 'A catalogue release tag must be a fixed portable name.'
         }
         if ($fields[3] -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid catalogue source commit.' }
-        foreach ($index in @(4, 7, 9)) {
-            if ($fields[$index] -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid catalogue SHA-256.' }
-        }
-        if ($fields[5] -cne ('topaz-core-kit-' + $fields[0] + '.tar.gz')) {
+        if ($fields[6] -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid catalogue archive SHA-256.' }
+        if ($fields[4] -cne ('topaz-core-kit-' + $fields[0] + '.tar.gz')) {
             throw 'The release asset name does not match its target.'
         }
-        if ($fields[6] -cnotmatch '^[1-9][0-9]{0,8}$' -or [long]$fields[6] -gt 536870912 -or
-            $fields[8] -cnotmatch '^[1-9][0-9]{0,8}$' -or [long]$fields[8] -gt 268435456) {
+        if ($fields[5] -cnotmatch '^[1-9][0-9]{0,8}$' -or [long]$fields[5] -gt 536870912) {
             throw 'A catalogue byte count is invalid or exceeds its limit.'
         }
         if ($fields[0] -ceq $Target) {
             $selected = [pscustomobject]@{
                 Target = $fields[0]; Repository = $fields[1]; Tag = $fields[2]
-                SourceCommit = $fields[3]; InputSetSha256 = $fields[4]; AssetName = $fields[5]
-                AssetBytes = [long]$fields[6]; AssetSha256 = $fields[7]
-                ExecutableBytes = [long]$fields[8]; ExecutableSha256 = $fields[9]
+                SourceCommit = $fields[3]; AssetName = $fields[4]
+                AssetBytes = [long]$fields[5]; AssetSha256 = $fields[6]
             }
         }
     }
@@ -132,7 +128,8 @@ function Assert-TopazFileIdentity {
 function Get-TopazInstalledRelativePath {
     param([string]$Root, $Download)
     $path = $Root
-    foreach ($component in @('out', 'core-kit-installed', $Download.Target, $Download.AssetSha256)) {
+    $version = 'release-' + $Download.Tag
+    foreach ($component in @('out', 'core-kit-installed', $Download.Target, $version)) {
         $path = Join-Path $path $component
         try { Assert-TopazDirectory $path }
         catch [System.Management.Automation.ItemNotFoundException] {
@@ -140,25 +137,15 @@ function Get-TopazInstalledRelativePath {
         }
     }
     try {
-        $receipt = Get-TopazRegularFile (Join-Path $path 'installation.data')
-        $expected = 'topaz.core-kit-installation/v1|' + $Download.Target + '|' +
-            $Download.AssetSha256 + '|' + $Download.InputSetSha256 + "`n"
-        $matchesReceipt = $receipt.Length -eq $expected.Length
-        if ($matchesReceipt) {
-            $bytes = [IO.File]::ReadAllBytes($receipt.FullName)
-            $matchesReceipt = [string]::Equals([Text.Encoding]::ASCII.GetString($bytes), $expected, [StringComparison]::Ordinal)
+        $executable = Get-TopazRegularFile (Join-Path $path 'topaz-core-kit.exe')
+        if ($executable.Length -eq 0 -or $executable.Length -gt 268435456) {
+            throw [IO.InvalidDataException]::new('The installed Core Kit executable has an invalid size.')
         }
-        if (-not $matchesReceipt) {
-            throw [IO.InvalidDataException]::new('The local Core Kit installation receipt does not match this checkout catalogue.')
-        }
-        $payload = Join-Path $path 'payload'
-        Assert-TopazDirectory $payload
-        $null = Get-TopazRegularFile (Join-Path $payload 'topaz-core-kit.exe')
     } catch [System.Management.Automation.ItemNotFoundException], [IO.InvalidDataException] {
         throw "$($_.Exception.Message)`nTo reinstall, move this version directory aside, then run .\install-core-kit.cmd:`n$path"
     }
     # Only ASCII generated from validated fields crosses back to cmd.exe.
-    return ('out\core-kit-installed\' + $Download.Target + '\' + $Download.AssetSha256 + '\payload\topaz-core-kit.exe')
+    return ('out\core-kit-installed\' + $Download.Target + '\' + $version + '\topaz-core-kit.exe')
 }
 
 function ConvertTo-TopazWindowsArguments {

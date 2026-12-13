@@ -1,24 +1,19 @@
 import std.bytes { Bytes }
 import std.fs as files
-import std.json as json
-import src.payload_files { repositoryFiles, requireRegularInput }
+import src.payload_files { requireRegularInput }
 
 export const CATALOG_PATH = "core-kit/downloads.data"
-export const CATALOG_SCHEMA = "topaz.core-kit-downloads/v1"
+export const CATALOG_SCHEMA = "topaz.core-kit-downloads/v2"
 export const MAX_ARCHIVE_BYTES = 536870912
-export const MAX_EXECUTABLE_BYTES = 268435456
 
 export record Download {
   target: string,
   repository: string,
   tag: string,
   sourceCommit: string,
-  inputSetSha256: string,
   assetName: string,
   assetBytes: int,
   assetSha256: string,
-  executableBytes: int,
-  executableSha256: string,
 }
 
 function targetName(target: string) -> Result<(), string> {
@@ -28,6 +23,11 @@ function targetName(target: string) -> Result<(), string> {
       "x86_64-apple-darwin" | "aarch64-apple-darwin" => Ok(())
     case _ => Err("download target is outside the supported platform names")
   }
+}
+
+export function executableFor(target: string) -> Result<string, string> {
+  targetName(target)?
+  Ok(if target.endsWith("-windows-msvc") { "topaz-core-kit.exe" } else { "topaz-core-kit" })
 }
 
 function component(text: string, label: string) -> Result<string, string> {
@@ -92,19 +92,16 @@ function positiveDecimal(text: string, maximum: int, label: string) -> Result<in
 function validate(entry: Download) -> Result<(), string> {
   targetName(entry.target)?
   validatePublication(entry.repository, entry.tag, entry.sourceCommit)?
-  hexadecimal(entry.inputSetSha256, 64, "input-set digest")?
   hexadecimal(entry.assetSha256, 64, "archive digest")?
-  hexadecimal(entry.executableSha256, 64, "executable digest")?
   if entry.assetName != "topaz-core-kit-{entry.target}.tar.gz" {
     return Err("release asset name must be the fixed target-specific tar.gz name")
   }
   positiveDecimal("{entry.assetBytes}", MAX_ARCHIVE_BYTES, "archive size")?
-  positiveDecimal("{entry.executableBytes}", MAX_EXECUTABLE_BYTES, "executable size")?
   Ok(())
 }
 
 function line(entry: Download) -> string {
-  "{entry.target}|{entry.repository}|{entry.tag}|{entry.sourceCommit}|{entry.inputSetSha256}|{entry.assetName}|{entry.assetBytes}|{entry.assetSha256}|{entry.executableBytes}|{entry.executableSha256}"
+  "{entry.target}|{entry.repository}|{entry.tag}|{entry.sourceCommit}|{entry.assetName}|{entry.assetBytes}|{entry.assetSha256}"
 }
 
 export function encode(entries: Array<Download>) -> Result<string, string> {
@@ -140,14 +137,11 @@ export function parse(text: string) -> Result<Array<Download>, string> {
   let mut index = 1
   while index + 1 < lines.length {
     let fields = lines[index].split("|")
-    if fields.length != 10 { return Err("download catalogue rows must contain exactly ten fields") }
+    if fields.length != 7 { return Err("download catalogue rows must contain exactly seven fields") }
     let entry = Download {
       target: fields[0], repository: fields[1], tag: fields[2], sourceCommit: fields[3],
-      inputSetSha256: fields[4], assetName: fields[5],
-      assetBytes: positiveDecimal(fields[6], MAX_ARCHIVE_BYTES, "archive size")?,
-      assetSha256: fields[7],
-      executableBytes: positiveDecimal(fields[8], MAX_EXECUTABLE_BYTES, "executable size")?,
-      executableSha256: fields[9],
+      assetName: fields[4], assetBytes: positiveDecimal(fields[5], MAX_ARCHIVE_BYTES, "archive size")?,
+      assetSha256: fields[6],
     }
     validate(entry)?
     entries.push(entry)
@@ -168,13 +162,4 @@ export function select(entries: Array<Download>, target: string) -> Result<Downl
   targetName(target)?
   for entry in entries { if entry.target == target { return Ok(entry) } }
   Err("missing platform row: this checkout has no Core Kit archive for {target}; use ./bootstrap or bootstrap.cmd to build this checkout")
-}
-
-export function inputSetId(root: string) -> Result<string, string> {
-  // The catalogue is transport metadata added after the artifact exists.
-  // Including its final archive hash among the artifact's own inputs would
-  // create a self-reference. repositoryFiles enforces its exclusion.
-  let records = repositoryFiles(root)?
-  let canonical = json.stringify(records)?
-  Ok(canonical.encodeUtf8().sha256().toHex())
 }

@@ -120,12 +120,8 @@ fn prepare_request(root: &Path) -> Result<String, String> {
     {
         return Err("CLI input must be a Topaz 5.21 Stage 1 rust-source request".into());
     }
-    let manifest = parse_file(&repository_file(root, "compiler/generated/native/compiler.json")?)?;
-    let manifest = object(&manifest, "canonical compiler manifest")?;
-    if string(request_fields, "compilerSourceSetId")? != string(manifest, "sourceSetId")?
-        || string(descriptor, "compilerSourceSetId")? != string(manifest, "sourceSetId")?
-    {
-        return Err("CLI input does not identify the checked-in canonical compiler".into());
+    if string(request_fields, "compilerSourceSetId")? != string(descriptor, "compilerSourceSetId")? {
+        return Err("CLI descriptor and request identify different compiler versions".into());
     }
 
     let mut sources = BTreeMap::new();

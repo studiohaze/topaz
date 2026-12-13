@@ -26,8 +26,6 @@ record Descriptor derives JSON {
 
 record CoreManifest derives JSON {
   schema: string,
-  sourceSetId: string,
-  generatedRustSha256: string,
 }
 
 function relativePath(path: string) -> Result<(), string> {
@@ -82,14 +80,10 @@ function readInput(root: string, path: string) -> Result<string, string> {
 
 function checkCore(root: string) -> Result<(), string> {
   let manifest = json.parseAs<CoreManifest>(readInput(root, "compiler/generated/native/compiler.json")?)?
-  if manifest.schema != "topaz.native-compiler/v1" || manifest.sourceSetId != COMPILER_SOURCE_SET {
+  if manifest.schema != "topaz.native-compiler/v1" {
     return Err("kit build requires the canonical compiler identified by this Kit")
   }
-  let path = repositoryFile(root, "compiler/generated/native/compiler.rs")?
-  let bytes = files.readBytes(path)?
-  if "sha256:{bytes.sha256().toHex()}" != manifest.generatedRustSha256 {
-    return Err("canonical generated compiler differs from its manifest")
-  }
+  repositoryFile(root, "compiler/generated/native/compiler.rs")?
   Ok(())
 }
 
@@ -101,7 +95,8 @@ export function prepare(repositoryRoot: string) -> Result<string, string> {
     return Err("CLI descriptor does not identify this canonical compiler")
   }
   let initial = fromFile(repositoryFile(repositoryRoot, descriptor.requestFile)?)?
-  if initial.producer != "topaz-stage1" || initial.terminal != "rust-source" {
+  if initial.producer != "topaz-stage1" || initial.terminal != "rust-source" ||
+    initial.compilerSourceSetId != descriptor.compilerSourceSetId {
     return Err("CLI bootstrap input must be a Stage 1 rust-source request")
   }
   if descriptor.sourceFiles.length == 0 || descriptor.sourceFiles.length > initial.maxSourceFacts {

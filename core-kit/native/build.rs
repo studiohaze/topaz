@@ -1,7 +1,6 @@
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use topaz_value::value::{bytes_to_hex_into, sha256};
 
 fn main() {
     let target = env::var("TARGET").expect("Cargo supplies TARGET");
@@ -39,10 +38,7 @@ fn main() {
     // selected bytes at this stable Cargo path before compiling the module.
     let staged = output.join("generated_cli.rs");
     let bytes = fs::read(&source).expect("cannot read selected generated CLI Rust");
-    let mut digest = String::with_capacity(64);
-    bytes_to_hex_into(&mut digest, &sha256(&bytes));
     fs::write(&staged, bytes).expect("cannot stage selected generated CLI Rust");
-    println!("cargo:rustc-env=TOPAZ_CORE_KIT_GENERATED_SHA256={digest}");
     let staged = staged.to_str().expect("staged CLI path must be UTF-8");
     // A module path preserves the emitter's inner attributes. include! of the
     // emitted source itself would reject those attributes. Suppress warnings

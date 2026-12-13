@@ -22,7 +22,9 @@ function Save-TopazBoundedStream {
             $file.Write($buffer, 0, $count)
             $copied += $count
         }
-        if ($copied -ne $ExpectedBytes) { throw 'The received file is shorter than its pinned byte count.' }
+        if ($FromExtractor) {
+            if ($copied -eq 0) { throw 'The archive executable is empty.' }
+        } elseif ($copied -ne $ExpectedBytes) { throw 'The received file is shorter than its pinned byte count.' }
     } finally {
         $file.Dispose()
     }
@@ -152,8 +154,7 @@ try {
             }
         }
         Assert-TopazFileIdentity $archive $download.AssetBytes $download.AssetSha256 -Kind Archive
-        Read-TopazArchiveExecutable $tar $archive $candidate $download.ExecutableBytes $temporary
-        Assert-TopazFileIdentity $candidate $download.ExecutableBytes $download.ExecutableSha256 -Kind Executable
+        Read-TopazArchiveExecutable $tar $archive $candidate 268435456 $temporary
         $info = New-Object Diagnostics.ProcessStartInfo
         $info.FileName = $candidate
         $info.Arguments = ConvertTo-TopazWindowsArguments @('kit', 'install', '--archive', $archive)
