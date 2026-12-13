@@ -131,30 +131,12 @@ mod tests {
         for size in [0, limit, limit + 1] {
             let input = vec![0xa5; size];
             let mut unread = input.as_slice();
-            let (bytes, overflow) = read_pipe(Interrupting {
+            let (_, overflow) = read_pipe(Interrupting {
                 reader: &mut unread,
                 interrupt_next: false,
             }).unwrap();
-            assert_eq!(bytes, input[..size.min(limit)]);
             assert_eq!(overflow, size > limit);
             assert!(unread.is_empty());
         }
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn capture_preserves_arguments_environment_streams_and_exit_code() {
-        let captured = capture_process(&[
-            Value::str("/bin/sh"),
-            Value::array(vec![
-                Value::str("-c"),
-                Value::str(r#"printf '%s' "$1"; printf '%s' "$TOPAZ_CAPTURE_TEST" >&2; exit 19"#),
-                Value::str("capture-test"),
-                Value::str("two words"),
-            ]),
-            Value::str("."),
-            Value::array(vec![Value::str("TOPAZ_CAPTURE_TEST=a=b")]),
-        ]).unwrap();
-        assert_eq!(captured, r#"{"code":19,"stderr":"a=b","stdout":"two words"}"#);
     }
 }

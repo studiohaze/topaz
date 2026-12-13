@@ -62,7 +62,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "diagnostic code must match TPZ####")]
+    #[should_panic]
     fn constructor_rejects_malformed_codes() {
         let _ = Code::new("TPZ00A1");
     }

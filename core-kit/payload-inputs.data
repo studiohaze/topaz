@@ -293,9 +293,6 @@ core-kit/distribution/windows-x86_64-development.json
 core-kit/distribution/windows-x86_64-release.json
 core-kit/downloads.ps1
 core-kit/downloads.sh
-core-kit/fixtures/hash.stdout
-core-kit/fixtures/hello.stdout
-core-kit/fixtures/project.stdout
 core-kit/install.ps1
 core-kit/launch.ps1
 core-kit/native/build.rs

@@ -372,7 +372,7 @@ list contains paths rather than its own hash, avoiding an input-list cycle.
 The selected input set includes the canonical source and seed copies,
 generated core, requests, public Cargo workspace, CLI and native source,
 initial mappings, build templates, launchers, installers, bootstrap and
-verification tools, smoke fixtures, recipes and component notices.
+verification tools, recipes and component notices.
 
 The list is curated. [Maintenance](MAINTENANCE.md) updates its managed trees;
 new dependencies elsewhere need explicit review. It does not inventory every

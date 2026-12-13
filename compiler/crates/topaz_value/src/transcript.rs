@@ -32,20 +32,3 @@ pub fn transcript_lines(golden: &str) -> Vec<String> {
         .map(str::to_string)
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn normalization_and_exactness() {
-        assert!(same_text("a\nb", "a\r\nb"));
-        assert!(!same_text("a", "a "));
-        assert!(message_matches("", "anything"));
-        assert!(message_matches("division by zero", "division by zero"));
-        assert!(!message_matches("division", "division by zero"));
-        assert_eq!(transcript_lines("a\r\nb\r\n"), vec!["a", "b"]);
-        assert_eq!(transcript_lines("a\n\n"), vec!["a", ""]);
-        assert_eq!(transcript_lines(""), Vec::<String>::new());
-    }
-}

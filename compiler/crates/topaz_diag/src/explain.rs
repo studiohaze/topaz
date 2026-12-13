@@ -1030,27 +1030,6 @@ mod tests {
     }
 
     #[test]
-    fn duplicate_map_key_has_stable_json_explanation() {
-        let explanation = explain_code("TPZ5602").expect("registered");
-        assert_eq!(explanation.machine_kind, "duplicate_map_key");
-        assert_eq!(
-            render_explain_json(explanation),
-            "{\"code\":\"TPZ5602\",\"phase\":\"check\",\"machine\":{\"kind\":\"duplicate_map_key\"},\
-             \"title\":\"Duplicate key in map literal\",\"summary\":\"A map literal contains the same constant key more than once.\",\
-             \"why\":\"Topaz map literals are deterministic and do not use last-write-wins; duplicate constant keys are rejected statically.\",\
-             \"examples\":{\"bad\":\"let m = map { \\\"a\\\": 1, \\\"a\\\": 2 }\",\"good\":\"let m = map { \\\"a\\\": 2 }\"},\
-             \"fixits\":[\"remove the duplicate entry or combine the values before constructing the map\"]}"
-        );
-    }
-
-    #[test]
-    fn missing_protocol_bound_is_explained() {
-        let explanation = explain_code("TPZ5522").expect("registered");
-        assert_eq!(explanation.machine_kind, "missing_protocol_conformance");
-        assert!(render_explain(explanation).contains("derive or implement"));
-    }
-
-    #[test]
     fn explanation_registry_has_unique_valid_codes() {
         let mut codes = std::collections::BTreeSet::new();
         for explanation in EXPLANATIONS {

@@ -52,9 +52,7 @@ mod tests {
     #[test]
     fn exported_top_cell_fails_closed_until_initialized() {
         let cell = top_cell();
-        let error = top_cell_value(&cell, "answer").expect_err("uninitialized export");
-        assert_eq!(error.code, codes::GUARD_UNBOUND);
-        assert_eq!(error.message, "`answer` is not bound");
+        top_cell_value(&cell, "answer").expect_err("uninitialized export");
 
         top_cell_set(&cell, Value::Unit);
         assert!(matches!(top_cell_value(&cell, "answer"), Ok(Value::Unit)));

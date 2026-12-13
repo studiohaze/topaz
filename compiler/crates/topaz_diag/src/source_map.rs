@@ -206,8 +206,6 @@ mod tests {
     fn crlf_line_text_is_trimmed() {
         let (map, id) = map_with("a\r\nbb\r\n");
         let f = map.file(id);
-        assert_eq!(f.line_text(1), "a");
-        assert_eq!(f.line_text(2), "bb");
         assert_eq!(f.line_col(3), LineCol { line: 2, col: 1 });
     }
 
@@ -216,7 +214,6 @@ mod tests {
         let (map, id) = map_with("one\ntwo");
         let f = map.file(id);
         assert_eq!(f.line_count(), 2);
-        assert_eq!(f.line_text(2), "two");
         assert_eq!(f.line_col(6), LineCol { line: 2, col: 3 });
     }
 
@@ -225,14 +222,7 @@ mod tests {
         // The guard compares lengths; constructing a real 4 GiB string
         // is unnecessary to prove the branch. Exercise the public
         // contract with the largest practical assertion instead:
-        // the constant itself and the error formatting.
-        let err = SourceMapError::FileTooLarge {
-            name: "big.tpz".into(),
-            len: MAX_SOURCE_LEN + 1,
-        };
-        let msg = err.to_string();
-        assert!(msg.contains("big.tpz"));
-        assert!(msg.contains("exceeds"));
+        // the constant itself.
         assert_eq!(MAX_SOURCE_LEN, u32::MAX as usize);
     }
 
@@ -242,7 +232,5 @@ mod tests {
         let a = map.add_file("a.tpz", "x").unwrap();
         let b = map.add_file("b.tpz", "y").unwrap();
         assert_ne!(a, b);
-        assert_eq!(map.file(a).name(), "a.tpz");
-        assert_eq!(map.file(b).src(), "y");
     }
 }

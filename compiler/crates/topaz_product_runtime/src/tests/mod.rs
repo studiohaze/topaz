@@ -27,41 +27,6 @@ pub(super) fn compact_string(bytes: &mut Vec<u8>, value: &str) {
     bytes.extend_from_slice(value.as_bytes());
 }
 
-pub(super) fn compact_operation(bytes: &mut Vec<u8>, id: &str, kind: &str, operands: &[u32]) {
-    for value in [id, "test", kind, "42", "", "", "", "", ""] {
-        compact_string(bytes, value);
-    }
-    compact_u32(bytes, 0);
-    compact_u32(bytes, 1);
-    compact_u32(
-        bytes,
-        u32::try_from(operands.len()).expect("test operand count fits u32"),
-    );
-    for operand in operands {
-        compact_u32(bytes, *operand);
-    }
-    compact_u32(
-        bytes,
-        u32::try_from(operands.len()).expect("test label count fits u32"),
-    );
-    for _ in operands {
-        compact_string(bytes, "");
-    }
-}
-
-pub(super) fn compact_program(operation_rows: &[(&str, &str, &[u32])]) -> Vec<u8> {
-    let mut bytes = b"TPZC2BIN\x01".to_vec();
-    compact_u32(
-        &mut bytes,
-        u32::try_from(operation_rows.len()).expect("test operation count fits u32"),
-    );
-    for (id, kind, operands) in operation_rows {
-        compact_operation(&mut bytes, id, kind, operands);
-    }
-    compact_u32(&mut bytes, 0);
-    bytes
-}
-
 pub(super) fn operation(kind: &str, detail: &str) -> Operation {
     Operation {
         id: format!("test:{kind}:{detail}"),

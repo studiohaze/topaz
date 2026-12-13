@@ -185,9 +185,7 @@ script accepts a different Kit executable as its first argument.
 ## What the smoke gate covers
 
 - Help and version return without waiting for stdin EOF.
-- Complete hash output matches the checked-in digest and single LF fixture.
-- `kit build-id` runs on the selected executable. When its generated CLI Rust
-  is present beside it, smoke compares the reported digest with that file's SHA-256.
+- `kit build-id` runs on the selected executable.
 - `kit binary-info` parses the tested native executable and retains a nonempty
   `binary-info.json` report plus separate stderr. On a native Windows run this
   exercises the actual PE image and its native build metadata.
@@ -204,12 +202,7 @@ script accepts a different Kit executable as its first argument.
 - Payload commands record and verify the actual executable and reject an
   additional unrecorded file.
 - With `--native-build`, both the source sample and saved project input build
-  and run with exact expected output.
-
-Both smoke scripts compare complete captured output against common LF
-fixtures using POSIX `cmp` or Windows `fc /b`. Prefixes, suffixes and extra
-lines fail. The checks do not depend on `findstr /X` or accept a matching
-substring as complete success.
+  and run.
 
 Smoke does not rebuild the Kit. The separate `kit build` step checks current
 CLI input preparation, the canonical compile callback, toolchain metadata

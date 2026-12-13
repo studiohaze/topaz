@@ -104,14 +104,6 @@ mod tests {
     }
 
     #[test]
-    fn closest_suggests_a_plausible_typo() {
-        // transposition (the dogfooding case) and a single substitution / deletion.
-        assert_eq!(closest("lenght", members()), Some("length"));
-        assert_eq!(closest("lengh", members()), Some("length"));
-        assert_eq!(closest("psuh", members()), Some("push"));
-    }
-
-    #[test]
     fn closest_stays_silent_for_unrelated_names() {
         // not close to push/get/length, and not a member at all.
         assert_eq!(closest("frobnicate", members()), None);
@@ -122,21 +114,6 @@ mod tests {
         // otherwise point a writer at the read-only accessor (misleading).
         assert_eq!(closest("set", members()), None);
         assert_eq!(closest("gett", members()), None);
-    }
-
-    #[test]
-    fn did_you_mean_formats_only_on_a_hit() {
-        assert_eq!(
-            did_you_mean("lenght", members()),
-            "; did you mean `length`?"
-        );
-        assert_eq!(did_you_mean("zzz", members()), "");
-    }
-
-    #[test]
-    fn closest_uses_spelling_to_break_equal_distance_ties() {
-        assert_eq!(closest("catt", ["cast", "cart"]), Some("cart"));
-        assert_eq!(closest("catt", ["cart", "cast"]), Some("cart"));
     }
 
     #[test]

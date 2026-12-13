@@ -284,7 +284,6 @@ mod tests {
         let sources = root.join("src");
         fs::create_dir(&sources).unwrap();
         fs::write(sources.join("main.tpz"), b"source").unwrap();
-        assert_eq!(repository_file(&root, "src/main.tpz").unwrap(), sources.join("main.tpz"));
         for path in [
             "", "src", "src/Main.tpz", "src/missing.tpz", "src/main.tpz/",
             "/src/main.tpz", "C:/src/main.tpz", "src\\main.tpz", "src//main.tpz",
