@@ -7,19 +7,35 @@ source revision and build output together through assembly and packaging.
 ## Build and assemble
 
 From the selected source checkout, run `./bootstrap` or `bootstrap.cmd`.
-Then build the Kit through its native CLI. For example, on Apple silicon:
+Configure the existing path remapping helper before building through the
+native CLI. For example, on Apple silicon:
 
 ```sh
 kit=./out/core-kit-bootstrap/topaz-core-kit
-$kit kit build --out-dir out/release-build
-$kit kit payload-assemble --build-dir out/release-build \
+TOPAZ_REMAP_SOURCE=$(pwd -P)
+TOPAZ_REMAP_TARGET="$TOPAZ_REMAP_SOURCE/compiler/target"
+TOPAZ_REMAP_GENERATED="$TOPAZ_REMAP_SOURCE/out/release-build"
+TOPAZ_REMAP_WRAPPER_DIRECTORY="$TOPAZ_REMAP_SOURCE/core-kit"
+. ./core-kit/release-remap.sh
+"$kit" kit build --out-dir out/release-build
+"$kit" kit payload-assemble --build-dir out/release-build \
   --recipe core-kit/distribution/macos-aarch64-release.json \
   --out-dir out/release-candidate
 ```
 
 Use `macos-x86_64-release.json`, `linux-x86_64-release.json` or
-`windows-x86_64-release.json` on the corresponding host. Windows uses
-`out\core-kit-bootstrap\topaz-core-kit.exe` as the bootstrap executable.
+`windows-x86_64-release.json` on the corresponding host. For Windows, run the native Kit from PowerShell after configuring the same
+path remapping:
+
+```powershell
+$root = (Get-Location).Path
+$out = Join-Path $root 'out/release-build'
+. ./core-kit/release-remap.ps1 -SourceRoot $root `
+  -TargetDirectory (Join-Path $root 'compiler/target') `
+  -GeneratedDirectory $out -WrapperDirectory (Join-Path $root 'core-kit')
+.\out\core-kit-bootstrap\topaz-core-kit.exe kit build --out-dir $out
+```
+
 Assembly accepts a completed `kit build` output. The recipe supplies the
 permitted system imports and the mappings for notices and companions.
 
@@ -29,7 +45,7 @@ Use the same native Kit to pack the assembled candidate. Supply the commit
 being built and the release tag that will be signed for that commit.
 
 ```sh
-$kit kit payload-pack --payload-dir out/release-candidate \
+"$kit" kit payload-pack --payload-dir out/release-candidate \
   --out-dir out/release-archive --repository studiohaze/topaz \
   --tag core-kit-5.21.3.1 --source-commit "$(git rev-parse HEAD)"
 ```
