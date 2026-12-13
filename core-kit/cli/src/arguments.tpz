@@ -13,9 +13,7 @@ Topaz Core Kit
   topaz-core-kit kit install --check
   topaz-core-kit kit binary-info --file <executable> [--other <executable>]
   topaz-core-kit kit payload-assemble --build-dir <directory> --recipe <repository-file> --out-dir <new-directory>
-  topaz-core-kit kit payload-compare --payload-dir <directory> --other <directory>
-  topaz-core-kit kit payload-promote --payload-dir <directory> --other <directory> --out-dir <new-directory>
-  topaz-core-kit kit payload-pack --payload-dir <directory> --other <directory> --out-dir <new-directory> --repository <owner/name> --tag <release> --source-commit <commit>
+  topaz-core-kit kit payload-pack --payload-dir <directory> --out-dir <new-directory> --repository <owner/name> --tag <release> --source-commit <commit>
   topaz-core-kit kit payload-record --target <rust-target> --payload-dir <directory>
   topaz-core-kit kit payload-verify --payload-dir <directory>
   topaz-core-kit check --root <project>
@@ -61,11 +59,9 @@ function parseDistribution(args: Array<string>) -> Result<Command, string> {
   let name = args[1]
   let allowed = if name == "binary-info" { ["--file", "--other"] }
     else if name == "payload-assemble" { ["--build-dir", "--recipe", "--out-dir"] }
-    else if name == "payload-promote" { ["--payload-dir", "--other", "--out-dir"] }
-    else if name == "payload-pack" {
-      ["--payload-dir", "--other", "--out-dir", "--repository", "--tag", "--source-commit"]
+    else {
+      ["--payload-dir", "--out-dir", "--repository", "--tag", "--source-commit"]
     }
-    else { ["--payload-dir", "--other"] }
   let mut values: Map<string, string> = map {}
   let mut index = 2
   while index < args.length {
@@ -96,8 +92,7 @@ function parseDistribution(args: Array<string>) -> Result<Command, string> {
 }
 
 function parseKit(args: Array<string>) -> Result<Command, string> {
-  if args.length >= 2 && (args[1] == "binary-info" || args[1] == "payload-assemble" ||
-    args[1] == "payload-compare" || args[1] == "payload-promote" || args[1] == "payload-pack") {
+  if args.length >= 2 && (args[1] == "binary-info" || args[1] == "payload-assemble" || args[1] == "payload-pack") {
     return parseDistribution(args)
   }
   if args.length >= 2 && (args[1] == "verify" || args[1] == "build-id") {

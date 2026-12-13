@@ -268,45 +268,26 @@ A target without a row must report that it is unavailable before network
 access. Do not substitute fabricated hashes, a moving release or the website
 CLI.
 
-## Payload reproduction and publication
+## Package a release
 
-Use `kit binary-info --file <executable> --other <executable>` to inspect
-complete-byte equality, bounded differing offsets, section hashes and
-format-specific metadata without running either file. Exit code zero can
-accompany `sameBytes` false and is not reproduction evidence by itself.
-
-Assemble each separately recorded build with the same reviewed recipe and
-compare the complete candidates.
+Assemble the recorded native build using a reviewed release recipe.
 
 ```sh
 ./out/core-kit-bootstrap/topaz-core-kit kit payload-assemble \
   --build-dir out/core-kit-bootstrap \
-  --recipe core-kit/distribution/linux-x86_64-development.json \
-  --out-dir out/payload-a
-
-./out/core-kit-bootstrap/topaz-core-kit kit payload-compare \
-  --payload-dir out/payload-a --other out/payload-b
+  --recipe core-kit/distribution/linux-x86_64-release.json \
+  --out-dir out/payload
 ```
 
-The second candidate must already exist. Assembly checks the current CLI
-request, successful compiler response, generated source, native image,
-dependencies, sizes and required companions. Comparison includes every file,
-both manifests and required modes. Keep the independent build histories.
-Two matching directories alone do not establish independent construction.
-
-With an approved recipe and native candidate target, promotion can stage
-compared bytes and packaging can prepare a named GitHub Release asset.
+Run packaging on the candidate's native target.
 
 ```text
-topaz-core-kit kit payload-promote --payload-dir <first> --other <second> --out-dir <new-stage>
-topaz-core-kit kit payload-pack --payload-dir <first> --other <second> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
+topaz-core-kit kit payload-pack --payload-dir <candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
 ```
 
-Both apply native version, source, project and input-verification checks and
-recompare the pair. Promotion copies unchanged bytes into the selected new
-staging directory. Packaging writes the canonical archive and a catalogue row.
-Neither uploads, changes Git or replaces an installation. Publish the reviewed
-archive on the named GitHub Release and review its catalogue update separately.
+Packaging runs the candidate checks and writes the archive and its catalogue
+row. Publish the reviewed archive on the named GitHub Release and review its
+catalogue update separately.
 
 The release archive uses flat canonical ustar and stored DEFLATE in gzip.
 Topaz owns construction and parsing, using the existing public runtime codec.

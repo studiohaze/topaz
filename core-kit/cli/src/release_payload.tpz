@@ -347,44 +347,6 @@ export function assemble(root: string, build: string, recipePath: string, output
   Ok(0)
 }
 
-function compareCandidates(root: string, first: string, second: string, native: Native) -> Result<Verified, string> {
-  let left = verifyAssembled(root, first, native)?
-  let right = verifyAssembled(root, second, native)?
-  if left.directory == right.directory { return Err("payload comparison requires two distinct directories") }
-  if encoded(left.assembly)? != encoded(right.assembly)? {
-    return Err("candidate assembly records differ")
-  }
-  if json.stringify(left.contents)? != json.stringify(right.contents)? ||
-    json.stringify(left.manifest)? != json.stringify(right.manifest)? {
-    return Err("candidate recorded inventories differ")
-  }
-  let mut records: Array<PayloadFile> = []
-  for file in left.contents { records.push(file) }
-  records.push(left.manifest)
-  for record in records {
-    let beforePath = "{left.directory}/{record.path}"
-    let afterPath = "{right.directory}/{record.path}"
-    let beforeMeta = fileMetadata(beforePath, native)?
-    let afterMeta = fileMetadata(afterPath, native)?
-    if beforeMeta.bytes != record.bytes || afterMeta.bytes != record.bytes {
-      return Err("candidate size changed during comparison: {record.path}")
-    }
-    let before = files.readBytes(beforePath)?
-    let after = files.readBytes(afterPath)?
-    if before.length() != record.bytes || before.sha256().toHex() != record.sha256 || before != after {
-      return Err("complete candidate bytes differ or changed: {record.path}")
-    }
-  }
-  io.writeLine("Complete candidate files, manifests and required modes match.")
-  io.writeLine("Retain the independent build and platform test records; directory names alone do not prove independent construction.")
-  Ok(left)
-}
-
-export function compare(root: string, first: string, second: string, native: Native) -> Result<int, string> {
-  compareCandidates(root, first, second, native)?
-  Ok(0)
-}
-
 function runCheck(executable: string, arguments: Array<string>, root: string, capture: Capture) -> Result<string, string> {
   let result = json.parseAs<CapturedOutput>(capture(
     executable, arguments, root, ["TOPAZ_CORE_KIT_ROOT={root}"],
@@ -426,8 +388,8 @@ export function checkNative(root: string, verified: Verified, native: Native, ca
   Ok(after)
 }
 
-export function approve(root: string, first: string, second: string, native: Native, capture: Capture) -> Result<Verified, string> {
-  let verified = compareCandidates(root, first, second, native)?
+export function approve(root: string, candidate: string, native: Native, capture: Capture) -> Result<Verified, string> {
+  let verified = verifyAssembled(root, candidate, native)?
   let checked = checkNative(root, verified, native, capture)?
   let executable = "{checked.directory}/{checked.loaded.recipe.executable}"
   let buildId = match runCheck(executable, ["kit", "build-id"], root, capture) {
@@ -435,53 +397,9 @@ export function approve(root: string, first: string, second: string, native: Nat
     case Err(error) => return Err("cannot read the candidate's linked CLI build ID; rebuild with a Kit that supports kit build-id:\n{error}")
   }
   if buildId != "{checked.assembly.generatedRustSha256}\n" {
-    return Err("the candidate executable was not linked from the recorded generated_cli.rs; rebuild in a fresh output directory and reassemble the candidates")
+    return Err("the candidate executable was not linked from the recorded generated_cli.rs; rebuild in a fresh output directory")
   }
-  let after = compareCandidates(root, first, second, native)?
+  let after = verifyAssembled(root, candidate, native)?
   sameVerified(checked, after)?
   Ok(after)
-}
-
-export function copyVerified(root: string, verified: Verified, output: string, native: Native) -> Result<Verified, string> {
-  let current = verifyAssembled(root, verified.directory, native)?
-  sameVerified(verified, current)?
-  let recipe = current.loaded.recipe
-  let mut plans: Array<PlannedFile> = []
-  for file in current.contents {
-    let role = if file.path == recipe.executable { "executable" } else { "companion" }
-    let plan = planned(
-      AssemblyFile { path: file.path, role: role, mode: fileMode(recipe, file.path) },
-      "{current.directory}/{file.path}", recipe.fileByteLimit, native,
-    )?
-    if plan.bytes != file.bytes || plan.sha256 != file.sha256 {
-      return Err("candidate changed before staging: {file.path}")
-    }
-    plans.push(plan)
-  }
-  let manifestPlan = planned(
-    AssemblyFile { path: MANIFEST_NAME, role: "manifest", mode: "0644" },
-    "{current.directory}/{MANIFEST_NAME}", recipe.fileByteLimit, native,
-  )?
-  if manifestPlan.bytes != current.manifest.bytes || manifestPlan.sha256 != current.manifest.sha256 {
-    return Err("candidate manifest changed before staging")
-  }
-  plans.push(manifestPlan)
-  // Complete all reads before creating an exclusively owned destination.
-  native("mkdir-parent", [output])?
-  let destination = native("mkdir-new", [output])?
-  // A failed copy leaves the owned directory for inspection. No earlier
-  // installed version or release candidate is overwritten.
-  for plan in plans { if plan.file.path != recipe.executable { copyPlanned(destination, plan, native)? } }
-  for plan in plans { if plan.file.path == recipe.executable { copyPlanned(destination, plan, native)? } }
-  let compared = compareCandidates(root, current.directory, destination, native)?
-  sameVerified(current, compared)?
-  verifyAssembled(root, destination, native)
-}
-
-export function promote(root: string, first: string, second: string, output: string, native: Native, capture: Capture) -> Result<int, string> {
-  let approved = approve(root, first, second, native, capture)?
-  let staged = copyVerified(root, approved, output, native)?
-  io.writeLine("Verified candidate bytes staged unchanged at {staged.directory}")
-  io.writeLine("Keep release artifacts outside Git and publish the reviewed package through GitHub Releases.")
-  Ok(0)
 }

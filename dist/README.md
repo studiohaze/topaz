@@ -152,16 +152,12 @@ reported path.
 
 ## Prepare a release
 
-Use Topaz's assembly, comparison and packaging commands with independently
-recorded builds and an approved target recipe. Promotion writes a new staging
-directory selected with `--out-dir`. Packaging writes a deterministic archive
-and a catalogue row into a separate output directory.
+Assemble the recorded native build with an approved target recipe.
+Packaging writes the archive and its catalogue row to a new output directory.
 
 ```text
 topaz-core-kit kit payload-assemble --build-dir <build> --recipe <repository-relative-recipe> --out-dir <new-candidate>
-topaz-core-kit kit payload-compare --payload-dir <first-candidate> --other <second-candidate>
-topaz-core-kit kit payload-promote --payload-dir <first-candidate> --other <second-candidate> --out-dir <new-stage>
-topaz-core-kit kit payload-pack --payload-dir <first-candidate> --other <second-candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
+topaz-core-kit kit payload-pack --payload-dir <candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
 ```
 
 The publisher uploads the resulting archive to the named GitHub Release and
@@ -170,5 +166,4 @@ do not upload, create a release or modify Git. Executable bytes are not
 committed under this directory.
 
 The [payload workflow](../core-kit/PAYLOADS.md) defines the publication and
-installation checks. The [reproduction guide](../core-kit/REPRODUCIBILITY.md)
-explains complete comparisons and independent build evidence.
+installation checks.

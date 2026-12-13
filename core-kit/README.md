@@ -91,17 +91,8 @@ response, checks the executable's format and declared dependencies, and
 prepares its generated CLI, component records, notices and runtime files in
 a new directory. The candidate includes `assembly.json` and `payload.json`.
 
-`kit payload-compare` checks two assembled candidates, including all file
-bytes, manifests and required modes. Keep their build records to establish
-how they were produced. The comparison itself does not demonstrate independent
-construction.
-
-`kit payload-promote` requires a recipe approved for release and a Kit running
-on the candidate target. It compares the candidates, runs the selected
-executable checks and copies the same bytes to the new `--out-dir` staging
-directory. It retains the manifest and refuses an existing destination.
-
-`kit payload-pack` applies the same native approval gate and prepares the
+`kit payload-pack` requires a release recipe and a Kit running on the
+candidate target. It runs the candidate's native checks and prepares the
 named release archive plus its download catalogue row. Topaz writes and
 checks the archive's deterministic representation. The publisher reviews the
 outputs, uploads the asset to the declared GitHub Release and commits the
@@ -119,8 +110,7 @@ come from the recipe and recorded native validation.
 | `kit verify` | Recorded source, initial-source, manifest and CLI input bytes |
 | `kit refresh --check` | Current CLI type and callable contract, mappings, initial snapshot and inventories |
 | `kit payload-verify` | Exact candidate files and declared checkout inputs |
-| `kit payload-compare` | Complete assembled candidate bytes, manifests and required modes |
-| `kit payload-pack` | Native approval, canonical archive bytes and generated download record |
+| `kit payload-pack` | Native candidate checks, release archive and download record |
 | `kit install --archive` | Pinned archive, assembled payload and current checkout input identity |
 | `kit install --check` | Selected installation, reconstructed canonical archive identity and current checkout inputs |
 | Independent payload reproduction | Complete native outputs and accompanying files under a recorded environment |

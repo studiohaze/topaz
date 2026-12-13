@@ -127,12 +127,12 @@ function writeChecked(directory: string, name: string, bytes: Bytes, native: Nat
 }
 
 export function pack(
-  root: string, first: string, second: string, output: string,
+  root: string, candidate: string, output: string,
   repository: string, tag: string, sourceCommit: string, native: Native, capture: Capture,
 ) -> Result<int, string> {
   validatePublication(repository, tag, sourceCommit)?
   let inputSet = inputSetId(root)?
-  let verified = approve(root, first, second, native, capture)?
+  let verified = approve(root, candidate, native, capture)?
   let packed = archiveBytes(verified, native)?
   let executable = executableRecord(verified)?
   let download = Download {
@@ -144,7 +144,7 @@ export function pack(
   }
   let catalogueText = encodeCatalogue([download])?
   let record = PackageRecord {
-    schema: "topaz.core-kit-package/v1", evidence: "equal-candidates-with-native-checks",
+    schema: "topaz.core-kit-package/v2", evidence: "native-candidate-checks",
     declaredSourceCommit: sourceCommit, inputSetSha256: inputSet,
     target: download.target, repository: repository, tag: tag,
     recipe: verified.loaded.path, recipeSha256: verified.loaded.sha256,
@@ -165,6 +165,6 @@ export function pack(
   writeChecked(directory, "package.json", recordText.encodeUtf8(), native)?
   io.writeLine("Verified release archive and catalogue row written to {directory}")
   io.writeLine("The source commit is a publisher declaration; the input-set digest records the checked repository bytes.")
-  io.writeLine("Retain independent build records and publish these reviewed files through GitHub Releases.")
+  io.writeLine("Retain the target build record and publish these reviewed files through GitHub Releases.")
   Ok(0)
 }

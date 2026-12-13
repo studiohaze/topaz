@@ -17,9 +17,7 @@ transport without choosing release inputs or approving a platform.
 | `kit payload-record` | Record an existing directory's bytes and selected checkout inputs |
 | `kit payload-verify` | Check that exact directory and input inventory |
 | `kit payload-assemble` | Admit a build and recipe, then create a complete new candidate |
-| `kit payload-compare` | Compare complete assemblies, manifests and required modes |
-| `kit payload-promote` | Approve a native matching pair and copy it to a new explicit staging directory |
-| `kit payload-pack` | Approve a native matching pair and write a deterministic archive plus catalogue row |
+| `kit payload-pack` | Check a native candidate and write an archive plus catalogue row |
 | `kit install` | Verify the pinned archive, assembled payload and checkout, then activate a local version |
 
 ## Current release evidence
@@ -65,23 +63,19 @@ minimum platform support. Inputs must be nonempty regular files no larger
 than 512 MiB. The public filesystem API reads complete buffers, so this is an
 admission bound rather than a streaming-memory guarantee.
 
-## Assemble and compare candidates
+## Assemble a candidate
 
 A completed ordinary bootstrap or `kit build` retains `cli.request.json`,
 `cli.response.json`, `generated_cli.rs` and the native executable. Assemble
-each independently recorded build into its own new directory.
+the recorded build into a new directory.
 
 ```sh
 ./out/core-kit-bootstrap/topaz-core-kit kit payload-assemble \
   --build-dir out/core-kit-bootstrap \
   --recipe core-kit/distribution/linux-x86_64-development.json \
-  --out-dir out/payload-a
-
-./out/core-kit-bootstrap/topaz-core-kit kit payload-compare \
-  --payload-dir out/payload-a --other out/payload-b
+  --out-dir out/payload
 ```
 
-The comparison assumes the second candidate has already been assembled.
 `--recipe` takes a path under `core-kit/distribution` relative to the
 checkout. The CLI accepts either slash separator and records the recipe
 with forward slashes in the assembly. Other explicit paths are relative to the caller.
@@ -119,44 +113,11 @@ can clear the read-only attribute but does not report Unix permission bits.
 It cannot validate a Unix executable mode. The mode contract does not inspect
 ACLs or ownership.
 
-Complete comparison requires two distinct canonical directories. It checks
-all file bytes, both manifests and required modes against the current checkout.
-Extra, missing, changed or reordered files fail. Comparison does not execute
-the candidates. Equal directories do not reveal whether their build histories
-were independent. Keep the source revision, cache and source locations,
-compiler, linker/SDK, flags, environment and platform test results separately.
-
-## Approve and stage native bytes
-
-```sh
-./out/core-kit-bootstrap/topaz-core-kit kit payload-promote \
-  --payload-dir out/payload-a --other out/payload-b \
-  --out-dir out/release-stage
-```
-
-This requires `releaseReady` in the checked-in recipe and a running Kit for
-the candidate's native target. Both supplied development recipes deliberately
-fail this approval gate.
-
-Approval compares both candidates and runs the selected executable's
-version, source, project and input checks. Its `kit build-id` must match
-the SHA-256 of the generated CLI Rust in the assembly. A failed relink in
-a reused output directory can leave an older executable next to newer
-generated Rust. Use a fresh output directory if these identities differ.
-Approval compares the candidates again after execution. Promotion copies them to the new explicit
-output directory, retains the original manifest and modes, copies the
-executable last and rechecks the destination. It refuses an existing output.
-
-Promotion does not build, install, upload, replace a release or modify Git.
-Its staging directory is suitable for review or other local handling. Release
-packaging can approve the two candidates directly and does not require this
-extra staging copy.
-
 ## Pack a named release
 
 ```sh
 ./out/core-kit-bootstrap/topaz-core-kit kit payload-pack \
-  --payload-dir out/payload-a --other out/payload-b \
+  --payload-dir out/payload \
   --out-dir out/release-package \
   --repository studiohaze/topaz \
   --tag core-kit-<release-version> \
@@ -164,15 +125,12 @@ extra staging copy.
 ```
 
 Use the actual repository, a specific release tag and the actual source
-commit declaration. The output directory must be absent. The command applies
-the complete native approval gate, writes
+commit declaration. The output directory must be absent. The command requires
+a release recipe and runs the candidate checks on its native target. It writes
 `topaz-core-kit-<target>.tar.gz`, a one-row `downloads.data` and a
 `package.json` receipt, and checks the result. It performs no network operation or Git mutation.
 
-The publisher must retain evidence that the compared candidates came from
-independent builds. The packaging command cannot infer that history. The
-source commit is supplied provenance and is distinct from the actual source
-input identity computed by the command.
+Keep the target build record with the packaged archive.
 
 ### Archive representation
 
@@ -234,9 +192,9 @@ exclusion rather than silently admitting a self-referential list.
 
 ## Publish the reviewed output
 
-1. Record the independent builds and native target results. Review component
+1. Record the builds and native target results. Review component
    notices and the release recipe's platform claim.
-2. Package the approved pair with the final repository, tag and source commit.
+2. Package the approved candidate with the final repository, tag and source commit.
 3. Upload the exact archive bytes as the named asset on that GitHub Release.
    Do not repack it with another tar or gzip tool.
 4. Review the generated row, confirm the uploaded asset's byte count and

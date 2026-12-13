@@ -49,9 +49,7 @@ topaz-core-kit kit verify
 topaz-core-kit kit refresh --check
 topaz-core-kit kit refresh
 topaz-core-kit kit payload-assemble --build-dir <build-directory> --recipe <repository-relative-recipe> --out-dir <new-candidate-directory>
-topaz-core-kit kit payload-compare --payload-dir <first-candidate> --other <second-candidate>
-topaz-core-kit kit payload-promote --payload-dir <first-candidate> --other <second-candidate> --out-dir <new-stage>
-topaz-core-kit kit payload-pack --payload-dir <first-candidate> --other <second-candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
+topaz-core-kit kit payload-pack --payload-dir <candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
 topaz-core-kit kit install --archive <matching-archive>
 topaz-core-kit kit install --check
 topaz-core-kit kit payload-record --target x86_64-unknown-linux-gnu --payload-dir out/payload-candidate
@@ -252,48 +250,13 @@ exact byte inventory. Assembly records the checked relationships and copies
 the supplied executable. It does not establish that executable's independent
 build history.
 
-## Compare and promote a payload
-
-```text
-topaz-core-kit kit payload-compare --payload-dir <first-candidate> --other <second-candidate>
-topaz-core-kit kit payload-promote --payload-dir <first-candidate> --other <second-candidate> --out-dir <new-stage>
-```
-
-Comparison verifies each candidate against the current repository and its
-checked-in recipe, then compares all file bytes, both manifests and required
-modes. It requires two distinct directories. Use a host and filesystem that
-can validate the recipe's modes. Windows does not report POSIX permission
-bits and cannot validate a required Unix executable mode.
-
-Two equal candidates demonstrate equal outputs. Retain the records of their
-separate builds to establish independent construction, including toolchain,
-linker, SDK, environment and profile. Directory names and matching manifests
-alone do not supply that history.
-
-Promotion requires `releaseReady` in the checked-in recipe and a running Kit
-whose native target matches the candidate. It compares the candidates and
-runs the selected executable's version, source check, project check and
-input-verification commands. The candidates are verified again after these
-execution checks.
-
-Promotion requires a new `--out-dir` staging directory. It copies the
-compared bytes without rebuilding the executable or regenerating its manifest,
-retains the required modes and copies the executable last. The resulting
-directory is compared with the candidate again before success is reported.
-
-A staged directory is not installed automatically. Promotion does not modify
-Git, create a release or replace an installed version. A development recipe
-can assemble and compare candidates, while promotion and packaging require
-an approved release recipe.
-
 ## Package a named release
 
 ```text
-topaz-core-kit kit payload-pack --payload-dir <first-candidate> --other <second-candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
+topaz-core-kit kit payload-pack --payload-dir <candidate> --out-dir <new-release> --repository studiohaze/topaz --tag <release-tag> --source-commit <40-character-commit>
 ```
 
-Packaging applies the complete comparison and native approval gate to both
-candidates. It writes `topaz-core-kit-<target>.tar.gz`, a `downloads.data`
+Packaging checks the candidate on its native target using a release recipe. It writes `topaz-core-kit-<target>.tar.gz`, a `downloads.data`
 record and a `package.json` receipt into a new output directory. Topaz
 constructs and checks the archive and records its exact bytes and the
 executable's bytes. No external packager,

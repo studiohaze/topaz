@@ -105,14 +105,8 @@ export function execute(
   if command.name == "kit-payload-assemble" {
     return releasePayload.assemble(repositoryRoot, command.source, command.recipe, command.output, native)
   }
-  if command.name == "kit-payload-compare" {
-    return releasePayload.compare(repositoryRoot, command.output, command.other, native)
-  }
-  if command.name == "kit-payload-promote" {
-    return releasePayload.promote(repositoryRoot, command.output, command.other, command.destination, native, capture)
-  }
   if command.name == "kit-payload-pack" {
-    return releasePackage.pack(repositoryRoot, command.output, command.other, command.destination,
+    return releasePackage.pack(repositoryRoot, command.output, command.destination,
       command.repository, command.tag, command.sourceCommit, native, capture)
   }
   if command.name == "kit-payload-record" {
