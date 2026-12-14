@@ -82,7 +82,9 @@ function Read-TopazArchiveExecutable {
     param([string]$Tar, [string]$Archive, [string]$Destination, [long]$ExpectedBytes, [string]$Directory)
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $Tar
-    $info.Arguments = ConvertTo-TopazWindowsArguments @('-xOzf', $Archive, 'topaz-core-kit.exe')
+    # The archive is in the working directory. GNU tar treats a drive colon as remote syntax.
+    $archiveName = [IO.Path]::GetFileName($Archive)
+    $info.Arguments = ConvertTo-TopazWindowsArguments @('-xOzf', $archiveName, 'topaz-core-kit.exe')
     $info.WorkingDirectory = $Directory
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
@@ -136,7 +138,10 @@ try {
         $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
         $target = Get-TopazHostTarget
         $download = Get-TopazDownload $root $target
-        $tar = (Get-Command tar.exe -CommandType Application -ErrorAction Stop).Source
+        $tar = Join-Path ([Environment]::SystemDirectory) 'tar.exe'
+        if (-not (Test-Path -LiteralPath $tar -PathType Leaf)) {
+            $tar = (Get-Command tar.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+        }
         $temporary = Join-Path ([IO.Path]::GetTempPath()) ('topaz-core-kit-' + [Guid]::NewGuid().ToString('N'))
         $null = New-Item -ItemType Directory -Path $temporary -ErrorAction Stop
         $archive = Join-Path $temporary 'asset.tar.gz'
