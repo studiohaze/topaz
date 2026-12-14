@@ -1,1 +1,5 @@
 topaz.core-kit-downloads/v2
+aarch64-apple-darwin|studiohaze/topaz|core-kit-5.21.3.1|2c5ec55dcaa97308010dd6507a264c86dbc8a7b0|topaz-core-kit-aarch64-apple-darwin.tar.gz|72491441|9a59ea71b8720ad7409cb9981e885ab993f83762bb2c99d763ccaf42eebda6e3
+x86_64-apple-darwin|studiohaze/topaz|core-kit-5.21.3.1|2c5ec55dcaa97308010dd6507a264c86dbc8a7b0|topaz-core-kit-x86_64-apple-darwin.tar.gz|93541366|3577c7e9f7c6cd698dcc659371f6a89b1c8db7736a35c0c0a45ed6ed6a623e55
+x86_64-pc-windows-msvc|studiohaze/topaz|core-kit-5.21.3.1|2c5ec55dcaa97308010dd6507a264c86dbc8a7b0|topaz-core-kit-x86_64-pc-windows-msvc.tar.gz|142682268|bc4cc18afd48dd3314b7c63c926efa3662466a54b61f8248595fb2650beb7201
+x86_64-unknown-linux-gnu|studiohaze/topaz|core-kit-5.21.3.1|2c5ec55dcaa97308010dd6507a264c86dbc8a7b0|topaz-core-kit-x86_64-unknown-linux-gnu.tar.gz|99386291|288e05859a51af0a5ba9e4311d4ec599e49eb2b1871019ea0dbfaa08acd7ed38
