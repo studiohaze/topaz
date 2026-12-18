@@ -2,7 +2,7 @@
 
 Topaz is a general-purpose programming language with typesetting built in. Code that does the same job looks the same no matter who writes it.
 
-[Website](https://topaz.ooo) · [Vision](https://topaz.ooo/en/vision) · [Roadmap](https://topaz.ooo/en/roadmap) · [Download 5.21.3](https://topaz.ooo/en/download) · [Built with Topaz](https://topaz.ooo/en/built-with-topaz)
+[Website](https://topaz.ooo) · [Vision](https://topaz.ooo/en/vision) · [Roadmap](https://topaz.ooo/en/roadmap) · [Download 5.21.3](https://topaz.ooo/en/download) · [Built with Topaz](https://topaz.ooo/en/built-with-topaz) · [Licenses](https://topaz.ooo/en/license)
 
 ## Two release lines
 
@@ -13,23 +13,23 @@ Topaz is a general-purpose programming language with typesetting built in. Code 
 
 ## Where 6.0 is going
 
-Topaz 6.0 starts from the specification. Every rule in the new language reference says why it exists and links to examples that run on the release before it ships. Behavior the compiler does not follow yet is marked as a known limitation until it does.
+Topaz 6.0 starts from the specification. Before the stable release ships, every rule in the new language reference must have an example that passes on the release compiler. The [6.0 reference](https://topaz.ooo/v6.0/en) distinguishes specified behavior, recorded observations and known limitations.
 
-The new engine works on typed data, gives known types their own Rust layouts and calls known functions directly. With it, the self-compiler written in Topaz is designed to compile as fast as the reference compiler written in Rust while making generated programs even faster. Anyone will be able to rebuild the official base executable from public source and compare it byte for byte with the release. Where Topaz has two ways to say the same thing, 6.0 keeps one, and a migration tool moves existing programs across in one pass.
+The 6.0 development engine uses checked, typed program data to prepare native code. Its optimization goals include type-specific Rust layouts and direct function calls where the language rules permit them. [ZOCLE](https://topaz.ooo/en/roadmap#zocle) sets out the longer-term direction. The stable release requires independent builds of the official base executable from public source, with matching canonical bytes before signing. The migration tool previews automatic edits and identifies changes that need manual work.
 
 ## ATLAS as a release criterion
 
-ATLAS is the flagship program of STUDIO HAZE. ATLAS is written in Topaz 6.0. Today, commercial builds of ATLAS use the reference compiler written in Rust, which compiles large codebases quickly while the Topaz 6.0 self-compiler is being completed. Topaz 6.0 is validated in ATLAS before its public release.
+ATLAS is the flagship program of STUDIO HAZE. The goal is to implement the product throughout in Topaz 6.0. ATLAS is a release criterion for the new compiler.
 
-The release conditions on the [roadmap](https://topaz.ooo/en/roadmap) include these three. The Topaz code for ATLAS must build with the Topaz 6.0 self-compiler. From the same manuscripts, that build must produce the same pages as the commercial build made with the Rust reference compiler, and the self-compiler must compile ATLAS fast enough for everyday development. Benchmark results for Topaz 6.0, measured alongside TypeScript, Python and Rust under the same conditions, must be published. The roadmap shows the progress toward each of these goals, generated from the checks that run on every change.
+The release conditions on the [roadmap](https://topaz.ooo/en/roadmap) include these three. The Topaz code for ATLAS must build with the Topaz 6.0 self-compiler. From the same manuscripts, that build must produce the same pages as the existing commercial build, and the self-compiler must compile ATLAS fast enough for everyday development. Benchmark results for Topaz 6.0, measured alongside TypeScript, Python and Rust under the same conditions, must be published. The [roadmap progress records](https://topaz.ooo/en/roadmap#v6-0-0-progress) show recorded verification results. A goal is not a result until its check has been recorded.
 
 ## A note from Matt
 
 Hi, I'm Matt Park, the creator of Topaz.
 
-Until now, we've put self-hosting and stability first. The compiler is written in Topaz and reaches a fixed point. A compiler built from its own generated Rust generates that same Rust again, byte for byte, and you can rebuild it from the public seed and compare the result yourself. It already produces fast executables, yet compiling large projects with the self-compiler itself takes longer than with the reference compiler written in Rust. Closing that compilation speed gap and pushing runtime performance even further takes structural changes. That is what 6.0 is for.
+Until now, we've put self-hosting and stability first. The public 5.21 compiler core is written in Topaz. Its generated Rust can be regenerated from the public seed and compared byte for byte. Rebuilding the complete distributed CLI independently is a separate goal. Improving the compiler's own speed and the performance of the programs it generates takes structural changes. That is what 6.0 is for.
 
-Typesetting demands determinism. The same manuscript has to produce the same pages on every machine, down to the last line break. Any field that needs results it can reproduce and check asks for the same discipline, so I believe typesetting and general-purpose use belong in one language. Where a choice is open, typesetting comes first, but features can belong even when typesetting has no use for them.
+Typesetting demands determinism. The same manuscript, fonts, settings and supported execution conditions should produce the same pages, down to the last line break. Any field that needs results it can reproduce and check asks for the same discipline, so I believe typesetting and general-purpose use belong in one language. Where a choice is open, typesetting comes first, but features can belong even when typesetting has no use for them.
 
 We wrote down where Topaz is heading in our [vision](https://topaz.ooo/en/vision). People and AI express intent, the specification settles what it means, and the compiler takes responsibility for running it efficiently.
 
@@ -57,8 +57,12 @@ The [build guide](core-kit/BUILD.md) covers installation, the CLI commands, veri
 
 ## Topaz and Lispex
 
-[Lispex](https://github.com/studiohaze/lispex) is a safe language for business rules. Topaz apps can load rules written in Lispex and run them without giving them access to files or the network. In Topaz 6, Lispex runs as a separate WASM module inside a public host.
+[Lispex](https://github.com/studiohaze/lispex) is a language for business rules. Topaz 5.21 includes the evaluator for rules with explicit input and resource limits. See [Call Lispex Rules](https://topaz.ooo/v5.21/en/docs/guides/lispex-application). The 6.0 plan uses a separate WASM module inside a public host; consult [the 6.0 std.lispex reference](https://topaz.ooo/v6.0/en/docs/stdlib/std-lispex) for its availability.
+
+## Podo and Prism
+
+[Podo](https://podo.sh/) is a proposed SDK for building languages on Topaz. [Prism](https://podo.sh/prism) is a candidate design for its first language. Neither is a released toolchain. See [the proposal](https://topaz.ooo/en/podo) and [the licensing policy](https://topaz.ooo/en/license#podo).
 
 ## License
 
-Topaz Core Kit files are released under the Apache License 2.0. The component terms and notices are in [LICENSE](LICENSE), [LICENSE-COMPONENTS.txt](LICENSE-COMPONENTS.txt), [NOTICE](NOTICE) and [SOURCE-COMPONENTS.json](SOURCE-COMPONENTS.json).
+Topaz Core Kit files are released under the Apache License 2.0. The component terms and notices are in [LICENSE](LICENSE), [LICENSE-COMPONENTS.txt](LICENSE-COMPONENTS.txt), [NOTICE](NOTICE) and [SOURCE-COMPONENTS.json](SOURCE-COMPONENTS.json). Official 5.21 executables have separate terms. For 6.0, Studio Haze Inc. has adopted the [Topaz Community License 1.0](https://topaz.ooo/licenses/Topaz-Community-1.0.txt) for the compiler core, with Apache-2.0 for the public interfaces, specification, standard library and runtime. The license included in each distribution determines the terms for that version.
