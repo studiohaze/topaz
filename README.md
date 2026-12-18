@@ -17,7 +17,7 @@ Topaz 6.0 starts from the specification. Every rule in the new language referenc
 
 The new engine works on typed data, gives known types their own Rust layouts and calls known functions directly. With it, the self-compiler written in Topaz is designed to compile as fast as the reference compiler written in Rust while making generated programs even faster. Anyone will be able to rebuild the official base executable from public source and compare it byte for byte with the release. Where Topaz has two ways to say the same thing, 6.0 keeps one, and a migration tool moves existing programs across in one pass.
 
-## Built for ATLAS first
+## ATLAS as a release criterion
 
 ATLAS is the flagship program of STUDIO HAZE. ATLAS is written in Topaz 6.0. Today, commercial builds of ATLAS use the reference compiler written in Rust, which compiles large codebases quickly while the Topaz 6.0 self-compiler is being completed. Topaz 6.0 is validated in ATLAS before its public release.
 
@@ -33,7 +33,11 @@ Typesetting demands determinism. The same manuscript has to produce the same pag
 
 We wrote down where Topaz is heading in our [vision](https://topaz.ooo/en/vision). People and AI express intent, the specification settles what it means, and the compiler takes responsibility for running it efficiently.
 
-Every product we build with Topaz will move to Topaz 6. If even one person anywhere in the world needs a language like this, I'll keep working to make Topaz ready for them.
+If all we wanted was to build ATLAS, we could use existing languages and tools. What I want our business to make possible is the freedom to keep designing languages.
+
+**We are not building Topaz to build ATLAS. We are building ATLAS so we can keep building Topaz.**
+
+Every product we build with Topaz will move to Topaz 6. I want to keep working on the language regardless of how many people choose it. And if even one person chooses Topaz, I want it to be a language they can rely on.
 
 Matt Park
 
