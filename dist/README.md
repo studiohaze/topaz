@@ -1,8 +1,9 @@
 # Core Kit downloads
 
-[Build Core Kit from source](../README.md#build-the-kit-from-source) for this
+[Build Core Kit from source](../core-kit/BUILD.md#bootstrap-without-a-prebuilt-kit) for this
 checkout, or install the release archive its
-[catalogue](../core-kit/downloads.data) lists for your platform. The source
+[catalogue](../core-kit/downloads.data) lists for your platform. For the full
+Topaz distribution instead of Core Kit, use the [official download page](https://topaz.ooo/en/download). The source
 build puts the executable under `out/core-kit-bootstrap`.
 
 ## Install the Kit selected by your checkout

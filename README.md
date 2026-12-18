@@ -45,7 +45,15 @@ Matt Park
 
 Install the stable release from the [download page](https://topaz.ooo/en/download) and start with the [Topaz 5 manual](https://topaz.ooo/v5.21/en/docs/introduction). To check a release you downloaded, follow [VERIFY.md](VERIFY.md).
 
-This repository holds Core Kit 0.2.0 for Topaz 5.21.3, including the public compiler and a CLI written in Topaz. To build it from source, install Rust and Cargo 1.96.0 and run the bootstrap. On Windows, clone into a short folder such as `C:\src\topaz`, because long paths inside the checkout can make installation fail.
+### Choose the full CLI or Core Kit
+
+The [official Topaz download](https://topaz.ooo/en/download) and the [Core Kit downloads](dist/README.md) are different distributions. The official CLI is the complete 5.21.3 product described by the language manual. Core Kit 0.2.0 exposes the public compiler core through its own Topaz CLI, without the reference compiler or the Lispex evaluator. Use the [Core Kit command guide](core-kit/cli/README.md) for its command syntax. A locally built Kit is not an independently reproduced official CLI.
+
+The [Core Kit download catalogue](core-kit/downloads.data) selects a specific archive for each supported host. Follow the [download guide](dist/README.md) for installation and availability. If you prefer not to download a prebuilt Kit, follow the source build below.
+
+### Build the Kit from source
+
+Install the Rust and Cargo version pinned in [the toolchain file](compiler/rust-toolchain.toml) (currently 1.96.0), plus your platform's native linker and SDK. On Windows, clone into a short folder such as `C:\src\topaz`, because long paths inside the checkout can make installation fail.
 
 ```sh
 git clone https://github.com/studiohaze/topaz.git
@@ -53,7 +61,7 @@ cd topaz
 ./bootstrap            # Windows: .\bootstrap.cmd
 ```
 
-The [build guide](core-kit/BUILD.md) covers installation, the CLI commands, verification and platform payloads.
+The bootstrap writes the executable under `out/core-kit-bootstrap`. Run `./out/core-kit-bootstrap/topaz-core-kit --version` on Linux or macOS, or `.\out\core-kit-bootstrap\topaz-core-kit.exe --version` on Windows. Use that executable with `check --source examples/core-kit/hello.tpz` to check a bundled example. The [build guide](core-kit/BUILD.md) describes prerequisites and the two build paths. The [Core Kit command guide](core-kit/cli/README.md) documents the Kit rather than the full website CLI.
 
 ## Topaz and Lispex
 
