@@ -12,6 +12,12 @@ The attestation checks static bytes and the signed link records. It doesn't show
 public compiler Rust, that it behaves like the public core, or that it rebuilds
 from this repository. The predicate says so in its `notEstablished` list.
 
+## Before you start
+
+Use a checkout of this public repository with Git, the GitHub CLI (`gh`) with attestation support and any authentication it requests, Python 3 and OpenSSL with Ed25519 support (for the direct verifier below). The commands are for the static 5.21.3 Linux x86_64 release attestation, not the separately distributed Core Kit archive.
+
+Download the uncompressed `topaz-linux-x86_64` from the [v5.21.3 release assets](https://github.com/studiohaze/topaz/releases/tag/v5.21.3) to the working directory used for the `gh` command. Do not substitute the `.gz` file or a locally compiled executable. The other attested release files are on that release page, except `compiler.rs`, which is in the pinned public source checkout identified by the verifier.
+
 ## 1. Verify the signature
 
 `--signer-digest` is the commit the workflow ran at. The issued 5.21.3 v2
@@ -29,12 +35,11 @@ commit `1c5b59925e404e95b4d67a2274586be91ec0f967`. The current policy checker
 retains the 5.21.1 contract.
 
 ```sh
-git diff ae700019eb6ceabb8a6efb395fca2b2ef99555a1 <reviewed commit> -- \
+git diff ae700019eb6ceabb8a6efb395fca2b2ef99555a1 HEAD -- \
   .github/workflows/verify-topaz-release.yml scripts/
 ```
 
-An empty diff means both commits run the same checks. The following example
-verifies a file from 5.21.3 using its issuing commit.
+Run this comparison from the checkout whose scripts you intend to use. An empty diff means these tracked workflow and script files are identical at the two commits, not that every external dependency or execution environment is identical. Review any differences before using the current checker. The following example verifies a file from 5.21.3 using its issuing commit.
 
 ```sh
 gh attestation verify topaz-linux-x86_64 \
@@ -98,6 +103,4 @@ the policy check rejects every v1 result.
 
 ## Rebuild the compiler
 
-[Rebuild the 5.21.2 compiler from the 5.21.1 seed](core-kit/REBUILD-5.21.2.md)
-lists the public inputs, commands and recorded time and memory. Its execution
-record includes the public C0 build and G1 emission.
+For historical reconstruction, start with the [5.21.2 source tag](https://github.com/studiohaze/topaz/tree/v5.21.2) and its [build guide](https://github.com/studiohaze/topaz/blob/v5.21.2/core-kit/BUILD.md). The [current reconstruction entry](core-kit/REBUILD-5.21.2.md) points readers to the version-specific materials. Do not use the current Core Kit build instructions as evidence of a historical release's execution.
